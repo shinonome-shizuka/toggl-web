@@ -349,6 +349,30 @@ function tick() {
 }
 function stopTick() { if (state.tickTimer) clearInterval(state.tickTimer); state.tickTimer = null; }
 
+// --- Wake Lock (keep screen on) ---
+let wakeLock = null;
+
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      console.log('Wake Lock active');
+      
+      wakeLock.addEventListener('release', () => {
+        console.log('Wake Lock released');
+      });
+    }
+  } catch (err) {
+    console.error('Wake Lock failed:', err);
+  }
+}
+
+function handleVisibilityChange() {
+  if (document.visibilityState === 'visible' && wakeLock === null) {
+    requestWakeLock();
+  }
+}
+
 function schedulePoll() {
   if (state.pollTimer) clearTimeout(state.pollTimer);
   const delay = state.entry ? POLL_RUNNING : POLL_IDLE;
@@ -362,4 +386,8 @@ function schedulePoll() {
   mountFlipClocks();
   await fetchEntry();
   schedulePoll();
+  
+  // Request wake lock to keep screen on
+  await requestWakeLock();
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 })();
