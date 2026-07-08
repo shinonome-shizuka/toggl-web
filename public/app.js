@@ -263,6 +263,15 @@ function paintEntry(entry) {
     dot.classList.add('hidden');
     $('description').textContent = 'No project';
   }
+  
+  // Reset prev to force update when starting new timer
+  for (const k of ['H', 'M', 'S']) prev[k] = ['', ''];
+  
+  // Trigger immediate update
+  if (entry.start) {
+    const [H, M, S] = fmt((Date.now() - new Date(entry.start).getTime()) / 1000);
+    applyDigits(H, M, S);
+  }
 }
 
 function showError(type, msg, details) {
