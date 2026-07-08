@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toggl Clock</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <div class="widget-container">
+      <div class="widget-content">
+        <div class="time-entry" id="time-entry">
+          <!-- Landscape: 6 digits in one row -->
+          <div class="flip-clock row" id="flip-clock-row" aria-label="Elapsed time"></div>
+
+          <!-- Portrait: 2x2 grid — HH | _ ;  MM | SS  -->
+          <div class="flip-clock stack" id="flip-clock-stack" aria-label="Elapsed time portrait"></div>
+        </div>
+
+        <!-- Single-line caption: project + description, sits BELOW the clock -->
+        <div class="caption" id="caption">
+          <span class="project-dot hidden" id="project-dot"></span>
+          <span class="project-name" id="project-name">No project</span>
+          <span class="description" id="description">No entry running</span>
+        </div>
+
+        <div class="error-container" id="error-container" hidden>
+          <div class="error-icon">⚠</div>
+          <div class="error-content">
+            <div class="error-message" id="error-message">Error</div>
+            <div class="error-details" id="error-details"></div>
+          </div>
+        </div>
+
+        <div class="theme-bar">
+          <label>Theme <select id="theme-select"></select></label>
+          <label><input type="checkbox" id="dark-mode-toggle"> Dark Mode</label>
+          <span class="hint">© Toggl Clock</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="./app.js" type="module"></script>
+</body>
+</html>
