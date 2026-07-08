@@ -108,13 +108,21 @@ body {
   overflow: hidden;
   margin-bottom: 30px; /* Space between caption and clock */
 }
-.caption .project-name { 
-  font-weight: 600; 
+.caption .project-name {
+  font-weight: 600;
   margin-bottom: 4px; /* Space between project name and description */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
-.caption .description  { 
-  color: var(--text-muted); 
+.caption .description  {
+  color: var(--text-muted);
   font-size: 12px; /* Slightly smaller font for description */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 .caption .project-name:empty + .description::before { content: ""; }
 .caption .project-dot {
@@ -123,12 +131,6 @@ body {
   flex-shrink: 0;
 }
 .caption .project-dot.hidden { display: none; }
-/* On hover, allow wrap so long project+description stays readable */
-#app:hover .caption {
-  white-space: normal;
-  max-width: 100%;
-  text-overflow: clip;
-}
 
 /* === Flip clock container === */
 .flip-clock {
