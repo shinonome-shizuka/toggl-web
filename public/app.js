@@ -250,7 +250,7 @@ function paintIdle() {
   applyDigits('00', '00', '00');
 }
 
-function paintEntry(entry) {
+function paintEntry(entry, isNewEntry = false) {
   $('time-entry').classList.add('running');
   $('project-name').textContent = entry.description || 'No description';
 
@@ -265,12 +265,14 @@ function paintEntry(entry) {
   }
   
   // Reset prev to force update when starting new timer
-  for (const k of ['H', 'M', 'S']) prev[k] = ['', ''];
-  
-  // Trigger immediate update
-  if (entry.start) {
-    const [H, M, S] = fmt((Date.now() - new Date(entry.start).getTime()) / 1000);
-    applyDigits(H, M, S);
+  if (isNewEntry) {
+    for (const k of ['H', 'M', 'S']) prev[k] = ['', ''];
+    
+    // Trigger immediate update
+    if (entry.start) {
+      const [H, M, S] = fmt((Date.now() - new Date(entry.start).getTime()) / 1000);
+      applyDigits(H, M, S);
+    }
   }
 }
 
@@ -324,9 +326,12 @@ async function fetchEntry() {
     state.entry = null;
     paintIdle();
   } else {
+    // Check if this is a new entry (different ID or first entry)
+    const isNewEntry = !state.entry || state.entry.id !== data.id;
+    
     // Valid entry with an ID
     state.entry = data;
-    paintEntry(data);
+    paintEntry(data, isNewEntry);
     tick();
   }
 }
