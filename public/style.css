@@ -507,6 +507,145 @@ body {
 }
 .hint { font-size: 10px; opacity: .6; margin-left: auto; }
 
+/* === iPhone Safari Optimizations === */
+
+/* Fix 100vh issue in Safari mobile */
+html {
+  height: -webkit-fill-available;
+}
+
+body {
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  /* Prevent zoom on input focus */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Safe area support for notched devices */
+@supports (padding: max(0px)) {
+  body {
+    padding-left: max(24px, env(safe-area-inset-left));
+    padding-right: max(24px, env(safe-area-inset-right));
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+  
+  .widget-container {
+    padding-left: max(22px, calc(env(safe-area-inset-left) * 0.5));
+    padding-right: max(22px, calc(env(safe-area-inset-right) * 0.5));
+  }
+}
+
+/* Improve touch targets */
+@media (hover: none) and (pointer: coarse) {
+  .theme-bar select,
+  .theme-bar input,
+  #save-btn {
+    min-height: 44px; /* Apple's recommended touch target size */
+    padding: 8px 12px;
+  }
+  
+  .theme-bar {
+    /* Make theme bar always visible on touch devices */
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+}
+
+/* iPhone specific optimizations */
+@media screen and (max-width: 430px) {
+  /* Reduce padding for small screens */
+  body {
+    padding: 16px;
+  }
+  
+  .widget-container {
+    padding: 12px 16px;
+  }
+  
+  /* Adjust caption size */
+  .caption {
+    font-size: 12px;
+    margin-bottom: 20px;
+  }
+  
+  .caption .description {
+    font-size: 11px;
+  }
+  
+  /* Optimize flip card sizes for iPhone */
+  :root {
+    --flip-w: clamp(50px, 10vmin, 120px);
+  }
+  
+  /* Adjust error container */
+  .error-container {
+    padding: 10px;
+    font-size: 12px;
+  }
+  
+  .error-icon {
+    font-size: 20px;
+  }
+  
+  .error-message {
+    font-size: 13px;
+  }
+  
+  .error-details {
+    font-size: 11px;
+  }
+}
+
+/* iPhone landscape mode */
+@media screen and (max-width: 932px) and (orientation: landscape) {
+  body {
+    padding: 8px 16px;
+  }
+  
+  .widget-container {
+    padding: 8px 16px;
+  }
+  
+  .caption {
+    margin-bottom: 12px;
+    font-size: 11px;
+  }
+  
+  /* Reduce flip card size in landscape */
+  :root {
+    --flip-w: clamp(40px, 8vmin, 100px);
+  }
+  
+  /* Adjust theme bar for landscape */
+  .theme-bar {
+    font-size: 10px;
+    gap: 6px;
+  }
+}
+
+/* Prevent iOS Safari bounce effect */
+html, body {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: none;
+  overflow: hidden; /* Disable scrolling */
+}
+
+/* Fix iOS input zoom */
+@media screen and (max-width: 430px) {
+  input, select, textarea {
+    font-size: 16px !important; /* Prevents zoom on focus */
+  }
+  
+  /* But keep theme bar inputs smaller */
+  .theme-bar input,
+  .theme-bar select {
+    font-size: 11px !important;
+  }
+}
+
 /* === Adaptive: portrait = stack, landscape = row === */
 @media (max-aspect-ratio: 8/10) {
   .flip-clock.row   { display: none; }
