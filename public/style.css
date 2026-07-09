@@ -572,13 +572,13 @@ body {
     min-height: 44px; /* Apple's recommended touch target size */
     padding: 8px 12px;
   }
-  
-  .theme-bar {
-    /* Make theme bar always visible on touch devices */
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
+}
+
+/* Theme bar toggle for touch devices */
+.theme-bar.theme-bar-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
 }
 
 /* iPhone specific optimizations */

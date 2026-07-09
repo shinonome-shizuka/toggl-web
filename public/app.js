@@ -365,4 +365,17 @@ function schedulePoll() {
       document.body.classList.toggle('rotated');
     });
   }
+
+  // Touch devices: toggle theme bar on blank area tap
+  const isTouchDevice = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  if (isTouchDevice) {
+    const themeBar = document.querySelector('.theme-bar');
+    document.addEventListener('click', (e) => {
+      // Check if click target has interactive elements
+      const interactive = e.target.closest('button, select, input, a, .theme-bar');
+      if (!interactive) {
+        themeBar.classList.toggle('theme-bar-visible');
+      }
+    });
+  }
 })();
