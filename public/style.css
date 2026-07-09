@@ -837,3 +837,46 @@ body.rotated .widget-content {
   align-items: center;
   justify-content: center;
 }
+
+/* Force row layout when manually rotated */
+body.rotated .flip-clock.stack {
+  display: none !important;
+}
+body.rotated .flip-clock.row {
+  display: flex !important;
+  align-items: end;
+  gap: calc(var(--flip-w) * 0.4);
+}
+body.rotated .flip-clock.row .flip-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--flip-w) * 0.18);
+}
+body.rotated .flip-clock.row .cell.hh,
+body.rotated .flip-clock.row .cell.mm {
+  display: flex;
+  gap: calc(var(--flip-w) * 0.08);
+}
+body.rotated .flip-clock.row .cell.ss {
+  display: flex;
+  gap: calc(var(--flip-w) * 0.08);
+  align-self: flex-end;
+}
+body.rotated .flip-clock.row .flip-sep[data-sep="H-M"] {
+  display: none;
+}
+body.rotated .flip-clock.row .flip[data-key="H"],
+body.rotated .flip-clock.row .flip[data-key="M"] {
+  width: calc(var(--flip-w) * 1.5) !important;
+  height: calc(var(--flip-h) * 1.5) !important;
+  --flip-font: calc(var(--flip-h) * 1.5) !important;
+  --flip-rad: calc(var(--flip-w) * 1.5 * 0.08) !important;
+}
+body.rotated .flip-clock.row .flip[data-key="S"] {
+  width: calc(var(--flip-w) * 0.55) !important;
+  height: calc(var(--flip-h) * 0.45) !important;
+  --flip-font: calc(var(--flip-h) * 0.45) !important;
+  --flip-rad: calc(var(--flip-w) * 0.55 * 0.08) !important;
+  align-self: flex-end !important;
+}
