@@ -1,11 +1,24 @@
 # Toggl Clock (web)
 
-Static Fliqlo-style web widget for Toggl. Vanilla HTML/CSS/JS + a tiny Node proxy so the Toggl token never reaches the browser.
+Static Fliqlo-style web widget for Toggl. 
+
+Vanilla HTML/CSS/JS + a tiny Node proxy so the Toggl token never reaches the browser. 
+
+主要用来追踪显示OpenTicky的当前计时器。
 
 ## Files
 
 - `server.mjs` — zero-dep proxy, serves `public/` and forwards Toggl API calls with server-side Basic auth.
 - `public/index.html`, `public/style.css`, `public/app.js` — the page.
+
+## Commit Style
+
+- verb(scope): what
+- fix(games): remove great job
+
+## Deploy Guide
+
+- Deploy to `Dogyun` Server, Search info with `mempalace` will know everything.
 
 ## Configure the token (server-side only)
 
@@ -14,7 +27,7 @@ The browser never sees the token. Pick **one**:
 ### Option A — environment variables (recommended)
 
 ```bash
-TOGGL_URL='https://track.theworldr4.eu.org' \
+TOGGL_URL='ANY_TOGGL_COMPATIABLE_URL' \
 TOGGL_TOKEN='api-token-xxxxxxxx' \
 node server.mjs
 ```
@@ -26,7 +39,7 @@ With systemd / pm2, put them in the unit or env file.
 Create `config.yml` **on the server itself**, NOT in the repo:
 
 ```yaml
-api_url: "https://track.theworldr4.eu.org"
+api_url: "ANY_TOGGL_COMPATIABLE_URL"
 api_token: "api-token-xxxxxxxx"
 ```
 
