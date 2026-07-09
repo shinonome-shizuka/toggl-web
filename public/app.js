@@ -386,8 +386,16 @@ function schedulePoll() {
   mountFlipClocks();
   await fetchEntry();
   schedulePoll();
-  
+
   // Request wake lock to keep screen on
   await requestWakeLock();
   document.addEventListener('visibilitychange', handleVisibilityChange);
+
+  // Rotation button
+  const rotateBtn = $('rotate-btn');
+  if (rotateBtn) {
+    rotateBtn.addEventListener('click', () => {
+      document.body.classList.toggle('rotated');
+    });
+  }
 })();
