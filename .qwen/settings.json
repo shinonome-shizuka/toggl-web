@@ -3,5 +3,6 @@
     "allow": [
       "WebFetch(raw.githubusercontent.com)"
     ]
-  }
+  },
+  "$version": 4
 }

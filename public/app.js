@@ -15,22 +15,6 @@ const $ = id => document.getElementById(id);
 const cfg = { theme: localStorage.getItem('tw_theme') ?? 'dracula-night' };
 document.documentElement.dataset.theme = cfg.theme;
 
-// Function to determine if current theme is dark mode
-function isDarkTheme(theme) {
-  return theme.endsWith('-night');
-}
-
-// Function to toggle between day and night versions of the same theme family
-function toggleDayNight(currentTheme, isDark) {
-  if (isDark) {
-    // Switch to day version
-    return currentTheme.replace(/-night$/, '-day');
-  } else {
-    // Switch to night version
-    return currentTheme.replace(/-day$/, '-night');
-  }
-}
-
 {
   const sel = $('theme-select');
   for (const t of THEMES) {
@@ -43,30 +27,6 @@ function toggleDayNight(currentTheme, isDark) {
     cfg.theme = e.target.value;
     localStorage.setItem('tw_theme', cfg.theme);
     document.documentElement.dataset.theme = cfg.theme;
-    
-    // Update dark mode toggle checkbox based on new theme
-    const darkToggle = $('dark-mode-toggle');
-    darkToggle.checked = isDarkTheme(cfg.theme);
-  });
-  
-  // Initialize dark mode toggle checkbox
-  const darkToggle = $('dark-mode-toggle');
-  darkToggle.checked = isDarkTheme(cfg.theme);
-  
-  // Add event listener for dark mode toggle
-  darkToggle.addEventListener('change', e => {
-    const isCurrentlyDark = isDarkTheme(cfg.theme);
-    const wantDark = e.target.checked;
-    
-    // Only update if we need to change
-    if (isCurrentlyDark !== wantDark) {
-      cfg.theme = toggleDayNight(cfg.theme, !wantDark); // Pass the opposite because toggleDayNight flips
-      localStorage.setItem('tw_theme', cfg.theme);
-      document.documentElement.dataset.theme = cfg.theme;
-      
-      // Update the theme selector to reflect the new theme
-      sel.value = cfg.theme;
-    }
   });
 }
 

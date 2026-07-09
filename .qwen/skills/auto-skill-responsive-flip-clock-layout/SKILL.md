@@ -326,3 +326,43 @@ function doFlip(card, newDigit) {
 - **Shadow elements:** Keep `.shadow` divs at `opacity: 0` by default, only animate opacity during `.play` to avoid visual artifacts
 - **Do NOT use `.flip-flap`:** The two-`<li>` approach replaces the old single-flap design entirely
 - **Do NOT animate both halves simultaneously:** Bottom half must have `animation-delay` equal to top half's duration
+- **Refresh on new timer:** When starting a new timer, reset the `prev` tracking array to force digit updates: `for (const k of ['H', 'M', 'S']) prev[k] = ['', ''];` then immediately call `applyDigits()` with current time
+
+### iPhone Safari optimizations
+```css
+/* Fix 100vh issue */
+html { height: -webkit-fill-available; }
+body { min-height: -webkit-fill-available; }
+
+/* Safe area support for notched devices */
+@supports (padding: max(0px)) {
+  body {
+    padding-left: max(24px, env(safe-area-inset-left));
+    padding-right: max(24px, env(safe-area-inset-right));
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Improve touch targets (44px minimum) */
+@media (hover: none) and (pointer: coarse) {
+  .theme-bar select, .theme-bar input, #save-btn {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+  .theme-bar { opacity: 1; pointer-events: auto; } /* Always visible on touch */
+}
+
+/* Prevent iOS bounce and disable scrolling */
+html, body {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: none;
+  overflow: hidden;
+}
+
+/* Prevent input zoom on focus */
+@media screen and (max-width: 430px) {
+  input, select, textarea { font-size: 16px !important; }
+  .theme-bar input, .theme-bar select { font-size: 11px !important; }
+}
+```
