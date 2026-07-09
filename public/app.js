@@ -4,7 +4,9 @@
 const THEMES = [
   'dracula-night','dracula-day','monokai-night','monokai-day',
   'catppuccin-mocha-night','catppuccin-mocha-day',
-  'ios-night','ios-day','microsoft-night','microsoft-day',
+  'atom-one-night','atom-one-day',
+  'mono-night','mono-day',
+  'microsoft-night','microsoft-day',
 ];
 const POLL_RUNNING = 5000;
 const POLL_IDLE    = 30000;
@@ -212,18 +214,20 @@ function paintIdle() {
 
 function paintEntry(entry, isNewEntry = false) {
   $('time-entry').classList.add('running');
-  
+
   // Project name with dot
   const dot = $('project-dot');
   if (entry.project_name) {
     $('project-name').textContent = entry.project_name;
-    dot.style.background = entry.project_color || '';
+    const dotColor = entry.project_color || '';
+    dot.style.background = dotColor;
+    dot.style.setProperty('--dot-color', dotColor);
     dot.classList.remove('hidden');
   } else {
     $('project-name').textContent = 'No project';
     dot.classList.add('hidden');
   }
-  
+
   // Entry description
   $('description').textContent = entry.description || 'No description';
   

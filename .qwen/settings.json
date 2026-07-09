@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "WebFetch(raw.githubusercontent.com)"
+      "WebFetch(raw.githubusercontent.com)",
+      "Read(//tmp/liquid-glass/**)"
     ]
   },
   "$version": 4

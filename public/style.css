@@ -19,8 +19,10 @@
 :root[data-theme="dracula-day"]     { --background:#f8f9fa; --surface:#e9ecef; --primary:#8b5cf6; --text:#212529; --text-muted:#6c757d; --success:#22c55e; --error:#ef4444; --warning:#f59e0b; }
 :root[data-theme="catppuccin-mocha-night"] { --background:#1e1e2e; --surface:#313244; --primary:#cba6f7; --text:#cdd6f4; --text-muted:#a6adc8; --success:#a6e3a1; --error:#f38ba8; --warning:#fab387; }
 :root[data-theme="catppuccin-mocha-day"]   { --background:#eff1f5; --surface:#e6e9ef; --primary:#8839ef; --text:#4c4f69; --text-muted:#6c6f85; --success:#40a02b; --error:#d20f39; --warning:#fe640b; }
-:root[data-theme="ios-night"]       { --background:#1c1c1e; --surface:#2c2c2e; --primary:#0a84ff; --text:#ffffff; --text-muted:#8e8e93; --success:#32d74b; --error:#ff453a; --warning:#ffd60a; }
-:root[data-theme="ios-day"]         { --background:#f2f2f7; --surface:#ffffff; --primary:#007aff; --text:#000000; --text-muted:#8e8e93; --success:#34c759; --error:#ff3b30; --warning:#ffcc00; }
+:root[data-theme="atom-one-night"]  { --background:#282c34; --surface:#3b4048; --primary:#61afef; --text:#abb2bf; --text-muted:#5c6370; --success:#98c379; --error:#e06c75; --warning:#d19a66; }
+:root[data-theme="atom-one-day"]    { --background:#fafafa; --surface:#eaeaeb; --primary:#4078f2; --text:#383a42; --text-muted:#a0a1a7; --success:#50a14f; --error:#e45649; --warning:#c18401; }
+:root[data-theme="mono-night"]      { --background:#000000; --surface:#1a1a1a; --primary:#ffffff; --text:#ffffff; --text-muted:#666666; --success:#aaaaaa; --error:#aaaaaa; --warning:#aaaaaa; }
+:root[data-theme="mono-day"]        { --background:#ffffff; --surface:#f0f0f0; --primary:#000000; --text:#000000; --text-muted:#999999; --success:#555555; --error:#555555; --warning:#555555; }
 :root[data-theme="microsoft-night"] { --background:#202020; --surface:#333333; --primary:#0078d4; --text:#ffffff; --text-muted:#999999; --success:#107c10; --error:#d13438; --warning:#ff8c00; }
 :root[data-theme="microsoft-day"]   { --background:#f3f3f3; --surface:#ffffff; --primary:#0078d4; --text:#000000; --text-muted:#666666; --success:#107c10; --error:#d13438; --warning:#ff8c00; }
 
@@ -91,10 +93,6 @@ body {
   position: relative;
 }
 /* Position caption above the time entry */
-#caption {
-  order: -1; /* Put caption before time entry */
-  margin-bottom: 20px; /* Space between caption and clock */
-}
 #app.error-state .time-entry { opacity: .5; }
 
 /* Move caption above the clock */
@@ -105,19 +103,19 @@ body {
   font-size: 13px;
   color: var(--text);
   text-align: center;
-  overflow: hidden;
   margin-bottom: 30px; /* Space between caption and clock */
 }
 .caption-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  overflow: hidden;
   margin-top: 4px;
+  opacity: 0.7;
 }
+
 .caption .project-name {
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  font-weight: 400;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -127,7 +125,7 @@ body {
 .caption .description  {
   color: var(--text);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -136,20 +134,22 @@ body {
 }
 .caption .project-name:empty + .description::before { content: ""; }
 .caption .project-dot {
-  display: inline-block; width:8px; height:8px; border-radius:50%;
-  background: var(--primary);
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot-color, var(--primary));
   flex-shrink: 0;
-  animation: dot-pulse 2s ease-in-out infinite;
+  margin: 4px;
+  animation: dot-pulse 5s ease-in-out infinite;
 }
 
 @keyframes dot-pulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 var(--primary);
-    opacity: 1;
+    box-shadow: 0 0 4px 1px color-mix(in srgb, var(--dot-color, var(--primary)) 60%, transparent);
   }
   50% {
-    box-shadow: 0 0 8px 2px var(--primary);
-    opacity: 0.7;
+    box-shadow: 0 0 10px 4px color-mix(in srgb, var(--dot-color, var(--primary)) 80%, transparent);
   }
 }
 .caption .project-dot.hidden { display: none; }
