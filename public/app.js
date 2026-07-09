@@ -212,17 +212,20 @@ function paintIdle() {
 
 function paintEntry(entry, isNewEntry = false) {
   $('time-entry').classList.add('running');
-  $('project-name').textContent = entry.description || 'No description';
-
+  
+  // Project name with dot
   const dot = $('project-dot');
   if (entry.project_name) {
+    $('project-name').textContent = entry.project_name;
     dot.style.background = entry.project_color || '';
     dot.classList.remove('hidden');
-    $('description').textContent = entry.project_name;
   } else {
+    $('project-name').textContent = 'No project';
     dot.classList.add('hidden');
-    $('description').textContent = 'No project';
   }
+  
+  // Entry description
+  $('description').textContent = entry.description || 'No description';
   
   // Reset prev to force update when starting new timer
   if (isNewEntry) {

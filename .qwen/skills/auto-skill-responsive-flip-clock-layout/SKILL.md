@@ -366,3 +366,105 @@ html, body {
   .theme-bar input, .theme-bar select { font-size: 11px !important; }
 }
 ```
+
+### Optional: Screen Wake Lock (keep screen on)
+```javascript
+let wakeLock = null;
+
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => {
+        console.log('Wake Lock released');
+      });
+    }
+  } catch (err) {
+    console.error('Wake Lock failed:', err);
+  }
+}
+
+function handleVisibilityChange() {
+  if (document.visibilityState === 'visible' && wakeLock === null) {
+    requestWakeLock();
+  }
+}
+
+// Initialize on page load
+await requestWakeLock();
+document.addEventListener('visibilitychange', handleVisibilityChange);
+```
+
+**Note:** Wake Lock API is supported in iOS Safari 16.4+ and most modern browsers. Gracefully degrades on unsupported browsers.
+
+### Optional: Landscape Rotation Button
+Add a button to rotate the landscape view 90° for better viewing angles:
+
+**HTML:**
+```html
+<button id="rotate-btn" title="Rotate 90°">↻</button>
+```
+
+**CSS:**
+```css
+#rotate-btn {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; padding: 4px 8px; font-size: 14px; cursor: pointer;
+  transition: background 0.2s;
+}
+#rotate-btn:hover {
+  background: var(--primary); color: var(--background);
+}
+
+body.rotated {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+body.rotated #app {
+  transform: rotate(90deg);
+  transform-origin: center center;
+  width: 100vh;
+  height: 100vw;
+  max-width: 100vh;
+  max-height: 100vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+body.rotated .widget-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body.rotated .widget-content {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+```
+
+**JavaScript:**
+```javascript
+const rotateBtn = document.getElementById('rotate-btn');
+if (rotateBtn) {
+  rotateBtn.addEventListener('click', () => {
+    document.body.classList.toggle('rotated');
+  });
+}
+```
+
+**Key points:**
+- Swaps `width: 100vh` and `height: 100vw` to maintain proper aspect ratio after rotation
+- Uses `overflow: hidden` on body to prevent scrollbars
+- Nested flex containers ensure content stays centered after rotation
+- Toggle class allows user to switch between normal and rotated views
