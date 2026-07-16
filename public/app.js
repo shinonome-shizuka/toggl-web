@@ -210,6 +210,7 @@ function paintIdle() {
   $('project-dot').classList.add('hidden');
   for (const k of ['H', 'M', 'S']) prev[k] = ['0', '0'];
   applyDigits('00', '00', '00');
+  energyStop();
 }
 
 function paintEntry(entry, isNewEntry = false) {
@@ -234,12 +235,14 @@ function paintEntry(entry, isNewEntry = false) {
   // Reset prev to force update when starting new timer
   if (isNewEntry) {
     for (const k of ['H', 'M', 'S']) prev[k] = ['', ''];
-    
+
     // Trigger immediate update
     if (entry.start) {
       const [H, M, S] = fmt((Date.now() - new Date(entry.start).getTime()) / 1000);
       applyDigits(H, M, S);
     }
+
+    energyStart(entry);
   }
 }
 
@@ -340,6 +343,296 @@ function handleVisibilityChange() {
   }
 }
 
+// ── Energy Curve ──────────────────────────────────────────────────────────────
+const energy = {
+  sessionId: null,
+  E0: 80,
+  currentE: 80,
+  decayRate: 2.0,
+  hrData: [], // rolling array for HR display {t, hr}
+  startedAt: null,
+  lastResetAt: null, // track when last rest/calibration happened
+  curveTimer: null,
+  energyCurve: [],
+  restEvents: [], // [{type, elapsedMin, energyBefore, energyAfter}]
+  hrDevice: null,
+  hrCharacteristic: null,
+  hrValue: null,
+};
+
+function getElapsedMin() {
+  if (!energy.startedAt) return 0;
+  return (Date.now() - energy.startedAt) / 60000;
+}
+
+function getEnergyColor(val) {
+  if (val > 20) return 'var(--success)';
+  if (val > -20) return 'var(--warning)';
+  return 'var(--error)';
+}
+
+function formatEnergy(val) {
+  return (val > 0 ? '+' : '') + Math.round(val);
+}
+
+function drawHeartbeat() {
+  const canvas = $('energy-heartbeat');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+
+  const w = rect.width;
+  const h = rect.height;
+  const energyData = energy.energyCurve;
+  const hrData = energy.hrData;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Show 1 hour window (60 minutes)
+  const maxPoints = 60;
+  const step = w / (maxPoints - 1);
+
+  // Draw energy curve (purple)
+  if (energyData.length >= 2) {
+    const currentE = energyData[energyData.length - 1];
+    let color = '#50fa7b';
+    if (currentE <= -20) color = '#ff5555';
+    else if (currentE <= 20) color = '#ffb86c';
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const visibleData = energyData.slice(-maxPoints);
+    const mapY = (val) => h - ((val + 100) / 200) * h;
+
+    ctx.beginPath();
+    visibleData.forEach((val, i) => {
+      const x = i * step;
+      const y = mapY(val);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  // Draw heart rate curve (red)
+  if (hrData.length >= 2) {
+    ctx.strokeStyle = '#ff5555';
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.7;
+
+    const visibleHR = hrData.slice(-maxPoints);
+    const mapHRY = (val) => h - ((val - 40) / 80) * h; // 40-120 BPM range
+
+    ctx.beginPath();
+    visibleHR.forEach((point, i) => {
+      const x = i * step;
+      const y = mapHRY(point.hr);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ── Heart Rate (Web Bluetooth) ────────────────────────────────────────────────
+async function connectHR() {
+  if (!navigator.bluetooth) {
+    alert('浏览器不支持 Web Bluetooth，请使用 Chrome/Edge');
+    return;
+  }
+
+  try {
+    console.log('[hr] requesting device...');
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: ['heart_rate'] }],
+    });
+
+    device.addEventListener('gattserverdisconnected', () => {
+      console.log('[hr] disconnected');
+      energy.hrDevice = null;
+      energy.hrCharacteristic = null;
+      energy.hrValue = null;
+      $('energy-hr-btn').classList.remove('connected');
+      $('energy-hr-value').classList.add('hidden');
+      // Hide energy section if no timer running
+      if (!energy.sessionId) {
+        $('energy-section').hidden = true;
+      }
+    });
+
+    console.log('[hr] connecting...');
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService('heart_rate');
+    const characteristic = await service.getCharacteristic('heart_rate_measurement');
+
+    energy.hrDevice = device;
+    energy.hrCharacteristic = characteristic;
+
+    characteristic.addEventListener('characteristicvaluechanged', (event) => {
+      const value = event.target.value;
+      const flags = value.getUint8(0);
+      const heartRate = (flags & 0x01)
+        ? value.getUint16(1, true)
+        : value.getUint8(1);
+
+      energy.hrValue = heartRate;
+      const hrEl = $('energy-hr-value');
+      hrEl.textContent = heartRate;
+      hrEl.classList.remove('hidden');
+    });
+
+    await characteristic.startNotifications();
+    $('energy-hr-btn').classList.add('connected');
+    // Show energy section when HR connected (even without timer)
+    $('energy-section').hidden = false;
+    console.log('[hr] connected');
+  } catch (e) {
+    console.error('[hr] connection failed:', e);
+    if (e.name !== 'NotFoundError') {
+      alert('心率连接失败: ' + e.message);
+    }
+  }
+}
+
+async function disconnectHR() {
+  if (energy.hrDevice?.gatt?.connected) {
+    energy.hrDevice.gatt.disconnect();
+  }
+  energy.hrDevice = null;
+  energy.hrCharacteristic = null;
+  energy.hrValue = null;
+  $('energy-hr-btn').classList.remove('connected');
+  $('energy-hr-value').classList.add('hidden');
+}
+
+async function energyStart(entry) {
+  console.log('[energy] starting session for entry:', entry.id);
+  energy.sessionId = entry.id;
+  energy.E0 = 80;
+  energy.currentE = 80;
+  energy.startedAt = new Date(entry.start).getTime();
+  energy.lastResetAt = energy.startedAt;
+  energy.energyCurve = [80, 80];  // 至少2个点才能画线
+
+  try {
+    const startResp = await fetch('/api/energy/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session_id: entry.id,
+        project_id: entry.project_id,
+        E0: energy.E0,
+      }),
+    });
+    const startData = await startResp.json();
+    
+    // If session was restored, use server's current state
+    if (startData.restored) {
+      energy.currentE = startData.currentE;
+      // Set lastResetAt to now so we don't re-decay the already-decayed value
+      energy.lastResetAt = Date.now();
+      energy.decayRate = startData.decayRate;
+      // Only override if server has actual curve data
+      if (startData.energyCurve && startData.energyCurve.length > 0) {
+        energy.energyCurve = startData.energyCurve;
+      }
+      energy.restEvents = startData.restEvents || [];
+      console.log('[energy] session restored: currentE=', energy.currentE, 'decayRate=', energy.decayRate, 'energyCurve=', energy.energyCurve.length, 'restEvents=', energy.restEvents.length);
+    } else {
+      // New session, fetch decay rate
+      const resp = await fetch(`/api/energy/decay?project_id=${entry.project_id || ''}`);
+      const data = await resp.json();
+      energy.decayRate = data.project_decay_rate || data.default_decay_rate;
+      console.log('[energy] decay rate:', energy.decayRate);
+    }
+  } catch (e) {
+    console.warn('[energy] start failed:', e);
+  }
+
+  $('energy-section').hidden = false;
+  updateEnergyDisplay();
+  drawHeartbeat();  // Draw immediately to show historical data
+  energyStartCurve();
+  energyScheduleUpdate();
+}
+
+function energyStop() {
+  // Record stop time on server before clearing session
+  if (energy.sessionId) {
+    fetch('/api/energy/stop', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: energy.sessionId }),
+    }).catch(err => console.warn('[energy] stop notify failed:', err));
+  }
+
+  energy.sessionId = null;
+  energy.startedAt = null;
+  energy.energyCurve = [];
+  energy.hrData = [];
+  $('energy-section').hidden = true;
+  if (energy.updateTimer) clearInterval(energy.updateTimer);
+  if (energy.curveTimer) clearInterval(energy.curveTimer);
+  energy.updateTimer = null;
+  energy.curveTimer = null;
+}
+
+function energyScheduleUpdate() {
+  if (energy.updateTimer) clearInterval(energy.updateTimer);
+  energy.updateTimer = setInterval(() => updateEnergyDisplay(), 60000);
+}
+
+function energyStartCurve() {
+  if (energy.curveTimer) clearInterval(energy.curveTimer);
+  energy.curveTimer = setInterval(() => {
+    if (!energy.lastResetAt) return;
+    const elapsed = (Date.now() - energy.lastResetAt) / 60000;
+    const currentE = Math.max(-100, Math.min(100, energy.currentE - energy.decayRate * elapsed));
+    energy.energyCurve.push(currentE);
+    // Keep data for 1 hour (60 points at 1-min interval)
+    if (energy.energyCurve.length > 60) energy.energyCurve = energy.energyCurve.slice(-60);
+
+    // Record HR data every minute
+    if (energy.hrValue != null) {
+      energy.hrData.push({ hr: energy.hrValue });
+      if (energy.hrData.length > 60) energy.hrData = energy.hrData.slice(-60);
+    }
+
+    drawHeartbeat();
+
+    // Persist energy curve to server
+    if (energy.sessionId) {
+      fetch('/api/energy/curve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: energy.sessionId,
+          data: energy.energyCurve,
+        }),
+      }).catch(err => console.warn('[energy] curve persist failed:', err));
+    }
+  }, 60000); // Update every 1 minute
+  drawHeartbeat();
+}
+
+function updateEnergyDisplay() {
+  if (!energy.lastResetAt) return;
+  const elapsed = (Date.now() - energy.lastResetAt) / 60000;
+  // Calculate current energy: start from currentE (which includes rest recovery), apply decay
+  const currentE = Math.max(-100, Math.min(100, energy.currentE - energy.decayRate * elapsed));
+  const valEl = $('energy-value');
+  valEl.textContent = formatEnergy(currentE);
+  valEl.style.color = getEnergyColor(currentE);
+}
+
 function schedulePoll() {
   if (state.pollTimer) clearTimeout(state.pollTimer);
   const delay = state.entry ? POLL_RUNNING : POLL_IDLE;
@@ -377,5 +670,124 @@ function schedulePoll() {
         themeBar.classList.toggle('theme-bar-visible');
       }
     });
+  }
+
+  // Heart rate connect/disconnect
+  const hrBtn = $('energy-hr-btn');
+  if (hrBtn) {
+    hrBtn.addEventListener('click', () => {
+      if (energy.hrDevice?.gatt?.connected) {
+        disconnectHR();
+      } else {
+        connectHR();
+      }
+    });
+  }
+
+  // Energy calibration button + input + confirm
+  const calibrateBtn = $('energy-calibrate-btn');
+  const calibrateInput = $('energy-input');
+  const calibrateConfirm = $('energy-calibrate-confirm');
+
+  if (calibrateBtn && calibrateInput && calibrateConfirm) {
+    // Click calibrate button to expand/collapse input
+    calibrateBtn.addEventListener('click', () => {
+      if (calibrateBtn.classList.contains('active')) {
+        // Collapse
+        calibrateBtn.classList.remove('active');
+        calibrateInput.classList.add('hidden');
+        calibrateInput.value = '';
+        calibrateConfirm.classList.add('hidden');
+      } else {
+        // Expand
+        calibrateBtn.classList.add('active');
+        calibrateInput.classList.remove('hidden');
+        calibrateInput.focus();
+      }
+    });
+
+    // Show confirm button when input has value
+    calibrateInput.addEventListener('input', () => {
+      if (calibrateInput.value.trim() !== '') {
+        calibrateConfirm.classList.remove('hidden');
+      } else {
+        calibrateConfirm.classList.add('hidden');
+      }
+    });
+
+    // Click confirm to submit
+    calibrateConfirm.addEventListener('click', async () => {
+      const val = parseInt(calibrateInput.value, 10);
+      if (isNaN(val) || val < -100 || val > 100) {
+        calibrateInput.style.borderColor = 'var(--error)';
+        setTimeout(() => calibrateInput.style.borderColor = '', 1000);
+        return;
+      }
+      if (!energy.sessionId) {
+        console.warn('[energy] no active session');
+        return;
+      }
+      try {
+        const resp = await fetch('/api/energy/calibrate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            session_id: energy.sessionId,
+            elapsed_min: Math.round(getElapsedMin() * 10) / 10,
+            user_e: val,
+            heart_rate: energy.hrValue,
+          }),
+        });
+        const data = await resp.json();
+        console.log('[energy] calibrate response:', data);
+        if (data.decay_rate && data.decay_rate !== data.previous_decay_rate) {
+          energy.decayRate = data.decay_rate;
+        }
+        // Reset UI state
+        calibrateInput.value = '';
+        calibrateInput.classList.add('hidden');
+        calibrateConfirm.classList.add('hidden');
+        calibrateBtn.classList.remove('active');
+        updateEnergyDisplay();
+      } catch (err) {
+        console.warn('[energy] calibrate failed:', err);
+      }
+    });
+  }
+
+  // Rest buttons
+  const restSmallBtn = $('energy-rest-small');
+  const restLargeBtn = $('energy-rest-large');
+
+  async function handleRest(restType) {
+    if (!energy.sessionId) {
+      console.warn('[energy] no active session');
+      return;
+    }
+    try {
+      const resp = await fetch('/api/energy/rest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: energy.sessionId,
+          rest_type: restType,
+        }),
+      });
+      const data = await resp.json();
+      console.log('[energy] rest response:', data);
+      // Update currentE and reset the decay reference point
+      energy.currentE = data.current_e;
+      energy.lastResetAt = Date.now();
+      updateEnergyDisplay();
+    } catch (err) {
+      console.warn('[energy] rest failed:', err);
+    }
+  }
+
+  if (restSmallBtn) {
+    restSmallBtn.addEventListener('click', () => handleRest('small'));
+  }
+  if (restLargeBtn) {
+    restLargeBtn.addEventListener('click', () => handleRest('large'));
   }
 })();

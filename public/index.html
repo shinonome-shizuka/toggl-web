@@ -10,6 +10,40 @@
   <div id="app">
     <div class="widget-container">
       <div class="widget-content">
+        <section class="energy-section" id="energy-section" hidden>
+          <div class="energy-compact" id="energy-compact">
+            <span class="energy-value" id="energy-value">+80</span>
+            <div class="energy-heartbeat-wrap">
+              <canvas id="energy-heartbeat"></canvas>
+            </div>
+            <button class="energy-hr-btn" id="energy-hr-btn" title="连接心率">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>
+            </button>
+            <span class="energy-hr-value hidden" id="energy-hr-value">--</span>
+            <div class="energy-calibrate-wrap">
+              <button class="energy-calibrate-btn" id="energy-calibrate-btn" title="校准">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M8 1a7 7 0 100 14A7 7 0 008 1zm0 2a5 5 0 110 10A5 5 0 018 3zm0 2a3 3 0 100 6 3 3 0 000-6z"/>
+                </svg>
+              </button>
+              <input type="number" class="energy-calibrate-input hidden" id="energy-input" min="-100" max="100" placeholder="值" />
+              <button class="energy-calibrate-confirm hidden" id="energy-calibrate-confirm">确认</button>
+            </div>
+            <button class="energy-rest-btn energy-rest-small" id="energy-rest-small" title="小休息 +10~20">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M4 2h8v1H4V2zm-1 2h10v1H3V4zm1 2h8v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm9 0h1a2 2 0 010 4h-1V6z"/>
+              </svg>
+            </button>
+            <button class="energy-rest-btn energy-rest-large" id="energy-rest-large" title="大休息 +50~60">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M2 4h12v2H2V4zm1 3h10v5a1 1 0 01-1 1H4a1 1 0 01-1-1V7zm-2 1h1v4H1V8zm14 0h1v4h-1V8z"/>
+              </svg>
+            </button>
+          </div>
+        </section>
+
         <div class="time-entry" id="time-entry">
           <!-- Landscape: 6 digits in one row -->
           <div class="flip-clock row" id="flip-clock-row" aria-label="Elapsed time"></div>

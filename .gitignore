@@ -1,4 +1,5 @@
 config.yml
+data/
 node_modules
 *.log
 .DS_Store
@@ -12,3 +13,4 @@ server.pid
 # local dev scripts (not part of the app)
 start.sh
 stop.sh
+.gitnexus
