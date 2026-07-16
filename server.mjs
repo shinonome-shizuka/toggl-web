@@ -16,7 +16,7 @@ const PORT = process.env.PORT || 8787;
 // Ponytail: never log or expose api_token to the browser.
 let apiUrl = process.env.TOGGL_URL   || null;
 let apiTok = process.env.TOGGL_TOKEN || null;
-let deviceUrl = process.env.DEVICE_URL || 'http://192.168.0.30';
+let deviceUrl = process.env.DEVICE_URL || null;
 let theme = process.env.THEME || 'npcent-night';
 
 async function loadServerConfig() {
@@ -30,18 +30,20 @@ async function loadServerConfig() {
   // Else try config.yml at project root. If missing, /api/current returns 503.
   try {
     const txt = await readFile(join(__dirname, 'config.yml'), 'utf8');
-    let parsedUrl = null, parsedTok = null, parsedTheme = null;
+    let parsedUrl = null, parsedTok = null, parsedTheme = null, parsedDevice = null;
     txt.split('\n').forEach((line, i) => {
-      const m = line.match(/^\s*(api_url|api_token|theme)\s*:\s*"?([^"]+?)"?\s*$/);
+      const m = line.match(/^\s*(api_url|api_token|theme|device_url)\s*:\s*"?([^"]+?)"?\s*$/);
       if (!m) return;
       const [, k, v] = m;
-      if (k === 'api_url')   parsedUrl = v;
-      if (k === 'api_token') parsedTok = v;
-      if (k === 'theme')     parsedTheme = v;
+      if (k === 'api_url')    parsedUrl = v;
+      if (k === 'api_token')  parsedTok = v;
+      if (k === 'theme')      parsedTheme = v;
+      if (k === 'device_url') parsedDevice = v;
     });
     if (parsedUrl) apiUrl = parsedUrl;
     if (parsedTok) apiTok = parsedTok;
     if (parsedTheme) theme = parsedTheme;
+    if (parsedDevice) deviceUrl = parsedDevice;
   } catch (err) {
     if (err.code !== 'ENOENT') {
       console.warn(`[toggl-web] config.yml read failed: ${err.message}`);
@@ -123,6 +125,11 @@ function proxyCurrent(req, res) {
 }
 
 function proxyImageUpload(req, res) {
+  if (!deviceUrl) {
+    res.writeHead(503, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'device_url not configured' }));
+    return;
+  }
   const targetUrl = `${deviceUrl}/image/upload`;
   const chunks = [];
 
@@ -211,6 +218,7 @@ async function fetchTogglEntry() {
 }
 
 async function uploadToDevice(buffer) {
+  if (!deviceUrl) return;
   try {
     const targetUrl = `${deviceUrl}/image/upload`;
     const parsed = new URL(targetUrl);

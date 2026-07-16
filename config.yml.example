@@ -7,3 +7,4 @@
 #
 api_url: "https://api.track.toggl.com"
 api_token: "your_actual_api_token_here"
+device_url: "http://192.168.0.30"
