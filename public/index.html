@@ -3,46 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Toggl Clock</title>
+  <title>Toggl Clock — Image Mode</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <div id="app">
-    <div class="widget-container">
-      <div class="widget-content">
-        <div class="time-entry" id="time-entry">
-          <!-- Landscape: 6 digits in one row -->
-          <div class="flip-clock row" id="flip-clock-row" aria-label="Elapsed time"></div>
-
-          <!-- Portrait: 2x2 grid — HH | _ ;  MM | SS  -->
-          <div class="flip-clock stack" id="flip-clock-stack" aria-label="Elapsed time portrait"></div>
-        </div>
-
-        <!-- Single-line caption: project + description, sits BELOW the clock -->
-        <div class="caption" id="caption">
-          <span class="description" id="description">No entry running</span>
-          <div class="caption-header">
-            <span class="project-dot hidden" id="project-dot"></span>
-            <span class="project-name" id="project-name">No project</span>
-          </div>
-        </div>
-
-        <div class="error-container" id="error-container" hidden>
-          <div class="error-icon">⚠</div>
-          <div class="error-content">
-            <div class="error-message" id="error-message">Error</div>
-            <div class="error-details" id="error-details"></div>
-          </div>
-        </div>
-
-        <div class="theme-bar">
-          <label>Theme <select id="theme-select"></select></label>
-          <button id="rotate-btn" title="Rotate 90°">↻</button>
-          <span class="hint">© Shinonome Shizuka 2026</span>
-        </div>
-      </div>
-    </div>
+  <div class="screen-container">
+    <canvas id="canvas" width="142" height="428"></canvas>
   </div>
+
+  <div class="theme-bar" id="theme-bar">
+    <label>Theme <select id="theme-select"></select></label>
+    <button id="send-btn" title="Send frame now">Send</button>
+    <button id="upload-toggle" title="Toggle auto upload">Auto</button>
+    <span class="hint">© Shinonome Shizuka 2026</span>
+  </div>
+
   <script src="./app.js" type="module"></script>
 </body>
 </html>
