@@ -59,7 +59,7 @@ const fmt = s => {
 };
 
 // --- Toggl state ---
-const toggl = { entry: null, pollTimer: null };
+const toggl = { entry: null, pollTimer: null, lastSeenEntryId: null };
 
 async function fetchEntry() {
   const ctrl = new AbortController();
@@ -74,11 +74,26 @@ async function fetchEntry() {
     } else {
       toggl.entry = data;
     }
+    onEntryChanged();
   } catch (e) {
     console.error('[toggl]', e.message);
   } finally {
     clearTimeout(to);
   }
+}
+
+// ponytail: detect running→stopped transition and push one waiting frame,
+// then halt the stream until a new timer starts.
+function onEntryChanged() {
+  const id = toggl.entry?.id ?? null;
+  const wasRunning = toggl.lastSeenEntryId != null;
+  toggl.lastSeenEntryId = id;
+  if (id) return; // still running — nothing to do
+  if (!wasRunning) return;
+  if (!uploadTimer) return;
+  uploadFrame();       // render waiting screen, push it
+  stopUpload();        // then stop the stream
+  setStatus('idle', 'device: idle · timer not running');
 }
 
 function schedulePoll() {
@@ -218,7 +233,6 @@ let uploading = false;
 
 async function uploadFrame() {
   if (uploading) return;
-  if (!toggl.entry) return; // Only upload when timer is running
   uploading = true;
 
   try {
