@@ -47,12 +47,33 @@ export function renderTime(entry, themeName = 'dracula-night') {
   let projectName = 'No project';
   let description = 'No entry running';
 
-  if (entry?.start) {
-    const elapsed = (Date.now() - new Date(entry.start).getTime()) / 1000;
-    [hh, mm, ss] = fmt(elapsed);
-    projectName = entry.project_name || 'No project';
-    description = entry.description || 'No description';
+  if (!entry?.start) {
+    // ponytail: waiting state — same pulse as the browser canvas, e-ink safe (1Hz).
+    const phase = Math.floor(Date.now() / 1000) % 2;
+    ctx.fillStyle = colors.background;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    ctx.fillStyle = colors.textMuted;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `500 18px "STHeiti", sans-serif`;
+    ctx.fillText('等待计时开始', CANVAS_W / 2, CANVAS_H / 2 - 30);
+
+    ctx.fillStyle = phase === 0 ? colors.primary : colors.textMuted;
+    ctx.beginPath();
+    ctx.arc(CANVAS_W / 2, CANVAS_H / 2 + 10, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = colors.textMuted;
+    ctx.font = `400 11px "STHeiti", sans-serif`;
+    ctx.fillText('waiting for timer', CANVAS_W / 2, CANVAS_H - 20);
+    return canvas.toBuffer('image/jpeg', { quality: 0.9 });
   }
+
+  const elapsed = (Date.now() - new Date(entry.start).getTime()) / 1000;
+  [hh, mm, ss] = fmt(elapsed);
+  projectName = entry.project_name || 'No project';
+  description = entry.description || 'No description';
 
   // Background
   ctx.fillStyle = colors.background;

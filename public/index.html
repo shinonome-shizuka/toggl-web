@@ -7,15 +7,15 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <div class="screen-container">
-    <canvas id="canvas" width="142" height="428"></canvas>
-  </div>
+  <canvas id="canvas" width="142" height="428" aria-label="Toggl timer preview"></canvas>
+
+  <div class="status" id="status" role="status" aria-live="polite">device: connecting…</div>
 
   <div class="theme-bar" id="theme-bar">
     <label>Theme <select id="theme-select"></select></label>
     <button id="send-btn" title="Send frame now">Send</button>
-    <button id="upload-toggle" title="Toggle auto upload">Auto</button>
-    <span class="hint">© Shinonome Shizuka 2026</span>
+    <button id="upload-toggle" title="Toggle auto upload" aria-pressed="false">Auto</button>
+    <span class="hint">Shinonome Shizuka</span>
   </div>
 
   <script src="./app.js" type="module"></script>
