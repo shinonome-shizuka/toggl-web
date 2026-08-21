@@ -23,7 +23,10 @@ The branches are independent — `feat/image-mode` and `feat/energy-curve` each 
 - `data/active-sessions.json` — server-side store (energy branch). Tracks currently-running sessions across restarts so the curve can resume.
 - `start.sh` / `stop.sh` — background start/stop via `server.pid` + `server.log`.
 
-Requires `npm install` for `@napi-rs/canvas` (used by `renderer.mjs`).
+- `menu_bar.mjs` — native macOS menu-bar timer using `tray-hook`. Reads `config.yml` directly and shows the current Toggl elapsed time in the system tray (macOS text title), plus description/project in the dropdown.
+- `start_menu.sh` / `stop_menu.sh` — background start/stop for the menu-bar timer via `menu_bar.pid` + `menu_bar.log`.
+
+Requires `npm install` for `@napi-rs/canvas` (used by `renderer.mjs`) and `tray-hook` (used by `menu_bar.mjs`).
 
 ## Commit Style
 
@@ -80,6 +83,10 @@ PORT=80 node server.mjs         # change port
 # or, background with pid/log:
 ./start.sh                      # → server.log + server.pid
 ./stop.sh
+
+# Menu-bar timer (macOS only, native tray via tray-hook):
+./start_menu.sh                 # → menu_bar.log + menu_bar.pid
+./stop_menu.sh
 ```
 
 Behind nginx, point a vhost at the port and you're done.
@@ -93,7 +100,13 @@ No rounded card chrome — the widget paints directly onto the page background.
 
 The theme switcher is hidden by default; hover anywhere on the widget to reveal it.
 
-## Feature: Image Mode (feat/image-mode)
+## Feature: Menu Bar Timer (feat/image-mode)
+
+`menu_bar.mjs` runs as a native macOS menu-bar utility via `tray-hook` (no Electron). It reads `api_url` / `api_token` from `config.yml`, polls Toggl for the current time entry every second, and updates the menu-bar title with the elapsed time (`HH:MM:SS`) or `⏹` when idle.
+
+Clicking the tray icon opens a dropdown showing the current description and project, plus **Refresh** and **Quit**. The Node process is named `toggl-menu-bar` so it shows up clearly in Activity Monitor.
+
+Requires `npm install` (brings in `tray-hook` and the platform-specific daemon binary).
 
 When `DEVICE_URL` is set, the server pulls the current Toggl entry every second, renders a 142×428 JPEG via `renderer.mjs`, and `POST`s it to `${DEVICE_URL}/image/upload`. The browser `public/app.js` can also render and upload frames on demand (`POST /api/image-upload`).
 

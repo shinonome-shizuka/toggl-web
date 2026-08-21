@@ -19,6 +19,7 @@
   },
   "homepage": "https://github.com/shinonome-shizuka/toggl-web#readme",
   "dependencies": {
-    "@napi-rs/canvas": "^1.0.2"
+    "@napi-rs/canvas": "^1.0.2",
+    "tray-hook": "^1.1.1"
   }
 }
