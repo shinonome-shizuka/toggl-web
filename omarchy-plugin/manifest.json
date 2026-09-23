@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "shinonome.toggl-clock",
+  "name": "Toggl Clock",
+  "version": "1.0.0",
+  "author": "shinonome-shizuka",
+  "license": "MIT",
+  "description": "Current Toggl timer in the bar (HH:MM:SS), via the toggl-web Node proxy.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Toggl Clock",
+    "description": "Shows the running Toggl timer elapsed time; data from a toggl-web server",
+    "category": "Productivity",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  },
+  "homepage": "https://github.com/shinonome-shizuka/toggl-web"
+}

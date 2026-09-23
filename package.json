@@ -4,7 +4,9 @@
   "description": "Static Fliqlo-style web widget for Toggl.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check menu_bar.mjs",
+    "test": "node --test test/*.test.mjs"
   },
   "repository": {
     "type": "git",

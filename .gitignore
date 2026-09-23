@@ -9,7 +9,3 @@ server.pid
 
 # ai tooling caches
 .qwen/
-
-# local dev scripts (not part of the app)
-start.sh
-stop.sh

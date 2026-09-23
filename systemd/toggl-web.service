@@ -1,0 +1,15 @@
+[Unit]
+Description=Toggl web proxy for the Omarchy bar
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Projects/toggl-web
+ExecStart=/usr/bin/node %h/Projects/toggl-web/server.mjs
+Restart=on-failure
+RestartSec=10
+Environment=PORT=8787
+
+[Install]
+WantedBy=default.target
