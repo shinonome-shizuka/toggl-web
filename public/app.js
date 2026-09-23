@@ -1,137 +1,53 @@
-// Ponytail: vanilla, no framework. Polls Toggl via same-origin proxy that holds the token server-side.
-// The browser never sees the API token.
-
 const THEMES = [
   'dracula-night','dracula-day','monokai-night','monokai-day',
   'catppuccin-mocha-night','catppuccin-mocha-day',
-  'atom-one-night','atom-one-day',
-  'mono-night','mono-day',
-  'microsoft-night','microsoft-day',
+  'npcent-night','npcent-day',
+  'sspai-night','sspai-day',
 ];
+
+const UPLOAD_URL = '/api/image-upload';
+const UPLOAD_INTERVAL = 1000;
+const CANVAS_W = 142;
+const CANVAS_H = 428;
 const POLL_RUNNING = 5000;
 const POLL_IDLE    = 30000;
+const FETCH_TIMEOUT_MS = 8000;
 
 const $ = id => document.getElementById(id);
 
 // --- Theme ---
-const cfg = { theme: localStorage.getItem('tw_theme') ?? 'dracula-night' };
-document.documentElement.dataset.theme = cfg.theme;
+let currentTheme = localStorage.getItem('tw_theme') ?? 'dracula-night';
+document.documentElement.dataset.theme = currentTheme;
 
 {
   const sel = $('theme-select');
   for (const t of THEMES) {
     const opt = document.createElement('option');
-    opt.value = t; opt.textContent = t;
-    if (t === cfg.theme) opt.selected = true;
+    opt.value = t;
+    opt.textContent = t;
+    if (t === currentTheme) opt.selected = true;
     sel.appendChild(opt);
   }
   sel.addEventListener('change', e => {
-    cfg.theme = e.target.value;
-    localStorage.setItem('tw_theme', cfg.theme);
-    document.documentElement.dataset.theme = cfg.theme;
+    currentTheme = e.target.value;
+    localStorage.setItem('tw_theme', currentTheme);
+    document.documentElement.dataset.theme = currentTheme;
   });
 }
 
-// --- Flip clock state --
-// Build the flip DOM once at mount; both row and stack share the same 12 .flip cards.
-// CSS shows .row or .stack based on media query; flip animation lives on each .flip.
-const state = { entry: null, error: null, pollTimer: null, tickTimer: null };
+// --- Canvas renderer ---
+const canvas = $('canvas');
+const ctx = canvas.getContext('2d');
 
-const FLIP_TEMPLATE = `
-  <li class="flip-clock-before">
-    <a href="#">
-      <div class="up">
-        <div class="shadow"></div>
-        <div class="inn">0</div>
-      </div>
-      <div class="down">
-        <div class="shadow"></div>
-        <div class="inn">0</div>
-      </div>
-    </a>
-  </li>
-  <li class="flip-clock-active">
-    <a href="#">
-      <div class="up">
-        <div class="shadow"></div>
-        <div class="inn">0</div>
-      </div>
-      <div class="down">
-        <div class="shadow"></div>
-        <div class="inn">0</div>
-      </div>
-    </a>
-  </li>
-`;
-
-function flipCard(key, pos) {
-  const el = document.createElement('ul');
-  el.className = 'flip';
-  el.dataset.key = key;
-  el.dataset.pos = String(pos);
-  el.innerHTML = FLIP_TEMPLATE;
-  return el;
+function getThemeColors() {
+  const style = getComputedStyle(document.documentElement);
+  return {
+    background: style.getPropertyValue('--background').trim(),
+    primary: style.getPropertyValue('--primary').trim(),
+    text: style.getPropertyValue('--text').trim(),
+    textMuted: style.getPropertyValue('--text-muted').trim(),
+  };
 }
-
-function mountFlipClocks() {
-  // Row (landscape): H0 H1 : M0 M1 : S0 S1
-  const row = document.getElementById('flip-clock-row');
-  const rowInner = document.createElement('div');
-  rowInner.className = 'flip-row';
-  const rowGroups = [
-    [['H', 0], ['H', 1]],
-    [['M', 0], ['M', 1]],
-    [['S', 0], ['S', 1]],
-  ];
-  const seps = ['H-M', 'M-S'];
-  
-  // Create a new structure for the row layout with group containers
-  const newRowStructure = document.createElement('div');
-  newRowStructure.className = 'flip-row';
-  
-  // Create group containers for HH, MM, SS
-  const groupContainers = [
-    { key: 'H', cls: 'hh' },
-    { key: 'M', cls: 'mm' },
-    { key: 'S', cls: 'ss' }
-  ];
-  
-  groupContainers.forEach((container, idx) => {
-    if (idx > 0) {
-      // Add separator between groups
-      const sep = document.createElement('span');
-      sep.className = 'flip-sep';
-      sep.dataset.sep = `${groupContainers[idx-1].key}-${container.key}`;
-      sep.textContent = ':';
-      newRowStructure.appendChild(sep);
-    }
-    
-    const groupDiv = document.createElement('div');
-    groupDiv.className = `cell ${container.cls}`;
-    
-    // Add both digits for this group
-    for (let p = 0; p < 2; p++) {
-      const flipCardElement = flipCard(container.key, p);
-      groupDiv.appendChild(flipCardElement);
-    }
-    
-    newRowStructure.appendChild(groupDiv);
-  });
-  
-  row.appendChild(newRowStructure);
-
-  // Stack (portrait): 2x2 grid — HH | (empty) ; MM | SS
-  const stack = document.getElementById('flip-clock-stack');
-  [['H', 'hh'], ['M', 'mm'], ['S', 'ss']].forEach(([key, cls]) => {
-    const cell = document.createElement('div');
-    cell.className = `cell ${cls}`;
-    [0, 1].forEach(p => cell.appendChild(flipCard(key, p)));
-    stack.appendChild(cell);
-  });
-}
-
-// Track previous digits per (key, pos) so we know which flap to animate.
-const prev = { H: ['0','0'], M: ['0','0'], S: ['0','0'] };
 
 const fmt = s => {
   s = Math.max(0, s | 0);
@@ -142,240 +58,258 @@ const fmt = s => {
   ];
 };
 
-// One .flip element exists in BOTH row and stack layouts (we keep them in sync).
-function doFlip(card, newDigit) {
-  const before = card.querySelector('.flip-clock-before');
-  const active = card.querySelector('.flip-clock-active');
-
-  if (!before || !active) return;
-
-  const beforeUpInn = before.querySelector('.up .inn');
-  const beforeDownInn = before.querySelector('.down .inn');
-  const activeUpInn = active.querySelector('.up .inn');
-  const activeDownInn = active.querySelector('.down .inn');
-
-  // 检查是否已经在动画中
-  if (card.classList.contains('play')) return;
-
-  // 检查数字是否变化
-  if (activeUpInn.textContent === newDigit) return;
-
-  // 更新active元素为新数字
-  activeUpInn.textContent = newDigit;
-  activeDownInn.textContent = newDigit;
-
-  // 添加play类触发动画
-  card.classList.add('play');
-
-  // 动画完成后（0.8秒），交换before和active
-  setTimeout(() => {
-    // 移除play类
-    card.classList.remove('play');
-
-    // 将active改为before
-    active.classList.remove('flip-clock-active');
-    active.classList.add('flip-clock-before');
-
-    // 将旧的before改为active
-    before.classList.remove('flip-clock-before');
-    before.classList.add('flip-clock-active');
-
-    // 更新before的数字为新数字
-    beforeUpInn.textContent = newDigit;
-    beforeDownInn.textContent = newDigit;
-  }, 800);
-}
-
-// Final implementation — wires setDigits -> per-card doFlip.
-function applyDigits(H, M, S) {
-  const want = { H: H.split(''), M: M.split(''), S: S.split('') };
-  for (const key of ['H', 'M', 'S']) {
-    for (let pos = 0; pos < 2; pos++) {
-      const w = want[key][pos];
-      const p = prev[key][pos];
-      prev[key][pos] = w;
-      if (w === p) continue;
-      document.querySelectorAll(`.flip[data-key="${key}"][data-pos="${pos}"]`)
-        .forEach(card => doFlip(card, w));
-    }
-  }
-}
-applyDigits('00', '00', '00');
-
-// --- UI helpers ---
-function paintIdle() {
-  $('time-entry').classList.remove('running');
-  $('project-name').textContent = 'No entry running';
-  $('description').textContent = 'Click in Toggl to start tracking';
-  $('project-dot').classList.add('hidden');
-  for (const k of ['H', 'M', 'S']) prev[k] = ['0', '0'];
-  applyDigits('00', '00', '00');
-}
-
-function paintEntry(entry, isNewEntry = false) {
-  $('time-entry').classList.add('running');
-
-  // Project name with dot
-  const dot = $('project-dot');
-  if (entry.project_name) {
-    $('project-name').textContent = entry.project_name;
-    const dotColor = entry.project_color || '';
-    dot.style.background = dotColor;
-    dot.style.setProperty('--dot-color', dotColor);
-    dot.classList.remove('hidden');
-  } else {
-    $('project-name').textContent = 'No project';
-    dot.classList.add('hidden');
-  }
-
-  // Entry description
-  $('description').textContent = entry.description || 'No description';
-  
-  // Reset prev to force update when starting new timer
-  if (isNewEntry) {
-    for (const k of ['H', 'M', 'S']) prev[k] = ['', ''];
-    
-    // Trigger immediate update
-    if (entry.start) {
-      const [H, M, S] = fmt((Date.now() - new Date(entry.start).getTime()) / 1000);
-      applyDigits(H, M, S);
-    }
-  }
-}
-
-function showError(type, msg, details) {
-  state.error = { type };
-  const app = document.getElementById('app');
-  app.classList.remove('error-missing-token','error-network','error-api','error-config');
-  app.classList.add('error-state', `error-${type}`);
-  $('error-message').textContent = msg;
-  $('error-details').textContent = details || 'No additional details provided.';
-  $('error-container').hidden = false;
-}
-
-function clearError() {
-  state.error = null;
-  const app = document.getElementById('app');
-  app.classList.remove('error-state','error-missing-token','error-network','error-api','error-config');
-  $('error-container').hidden = true;
-}
-
-// --- Network (no token sent) ---
-const FETCH_TIMEOUT_MS = 8000;
+// --- Toggl state ---
+const toggl = { entry: null, pollTimer: null, lastSeenEntryId: null };
 
 async function fetchEntry() {
-  let resp;
   const ctrl = new AbortController();
   const to = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
   try {
-    resp = await fetch('/api/current', { cache: 'no-store', signal: ctrl.signal });
+    const resp = await fetch('/api/current', { cache: 'no-store', signal: ctrl.signal });
+    clearTimeout(to);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (data === null || !data.id) {
+      toggl.entry = null;
+    } else {
+      toggl.entry = data;
+    }
+    onEntryChanged();
   } catch (e) {
-    const isTimeout = e.name === 'AbortError';
-    return showError('network', isTimeout ? 'Network timeout' : 'Network error', String(e));
+    console.error('[toggl]', e.message);
   } finally {
     clearTimeout(to);
   }
-  if (resp.status === 503) {
-    return showError('config', 'Server not configured', 'Set TOGGL_URL and TOGGL_TOKEN on the server, or place them in config.yml.');
-  }
-  if (!resp.ok) {
-    return showError('api', `API error ${resp.status}`, resp.status === 401 || resp.status === 403 ? 'Token invalid on the server.' : 'Upstream failure.');
-  }
-  let data = null;
-  try { 
-    data = await resp.json(); 
-  } catch (e) { 
-    return showError('api', 'Bad response', 'Not JSON'); 
-  }
-  clearError();
-  // Check if the response is valid but has no active entry
-  if (data === null || (typeof data === 'object' && Object.keys(data).length === 0) || !data.id) {
-    state.entry = null;
-    paintIdle();
-  } else {
-    // Check if this is a new entry (different ID or first entry)
-    const isNewEntry = !state.entry || state.entry.id !== data.id;
-    
-    // Valid entry with an ID
-    state.entry = data;
-    paintEntry(data, isNewEntry);
-    tick();
-  }
 }
 
-function tick() {
-  stopTick();
-  if (!state.entry?.start) return;
-  const apply = () => {
-    if (!state.entry?.start) return;
-    const [H,M,S] = fmt((Date.now() - new Date(state.entry.start).getTime()) / 1000);
-    applyDigits(H, M, S);
-  };
-  apply();
-  state.tickTimer = setInterval(apply, 1000);
-}
-function stopTick() { if (state.tickTimer) clearInterval(state.tickTimer); state.tickTimer = null; }
-
-// --- Wake Lock (keep screen on) ---
-let wakeLock = null;
-
-async function requestWakeLock() {
-  try {
-    if ('wakeLock' in navigator) {
-      wakeLock = await navigator.wakeLock.request('screen');
-      console.log('Wake Lock active');
-      
-      wakeLock.addEventListener('release', () => {
-        console.log('Wake Lock released');
-      });
-    }
-  } catch (err) {
-    console.error('Wake Lock failed:', err);
-  }
-}
-
-function handleVisibilityChange() {
-  if (document.visibilityState === 'visible' && wakeLock === null) {
-    requestWakeLock();
-  }
+// ponytail: detect running→stopped transition and push one waiting frame,
+// then halt the stream until a new timer starts.
+function onEntryChanged() {
+  const id = toggl.entry?.id ?? null;
+  const wasRunning = toggl.lastSeenEntryId != null;
+  toggl.lastSeenEntryId = id;
+  if (id) return; // still running — nothing to do
+  if (!wasRunning) return;
+  if (!uploadTimer) return;
+  uploadFrame();       // render waiting screen, push it
+  stopUpload();        // then stop the stream
+  setStatus('idle', 'device: idle · timer not running');
 }
 
 function schedulePoll() {
-  if (state.pollTimer) clearTimeout(state.pollTimer);
-  const delay = state.entry ? POLL_RUNNING : POLL_IDLE;
-  state.pollTimer = setTimeout(async () => {
+  if (toggl.pollTimer) clearTimeout(toggl.pollTimer);
+  const delay = toggl.entry ? POLL_RUNNING : POLL_IDLE;
+  toggl.pollTimer = setTimeout(async () => {
     await fetchEntry();
     schedulePoll();
   }, delay);
 }
 
+function renderTime() {
+  const colors = getThemeColors();
+
+  // ponytail: waiting state — no timer running. Pulse a dot so the e-ink panel
+  // doesn't show a frozen "00:00:00" frame. Phase from wall clock → e-ink safe
+  // (≈1 Hz, two-step, never sub-100ms flicker).
+  if (!toggl.entry?.start) {
+    const phase = Math.floor(Date.now() / 1000) % 2; // 0 / 1, 1s cadence
+    ctx.fillStyle = colors.background;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    ctx.fillStyle = colors.textMuted;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `500 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.fillText('等待计时开始', CANVAS_W / 2, CANVAS_H / 2 - 30);
+
+    // Pulse dot — e-ink friendly 2-state animation
+    ctx.fillStyle = phase === 0 ? colors.primary : colors.textMuted;
+    ctx.beginPath();
+    ctx.arc(CANVAS_W / 2, CANVAS_H / 2 + 10, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = colors.textMuted;
+    ctx.font = `400 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.fillText('waiting for timer', CANVAS_W / 2, CANVAS_H - 20);
+    return;
+  }
+
+  // Calculate elapsed time from Toggl entry
+  let hh = '00', mm = '00', ss = '00';
+  let projectName = 'No project';
+  let description = 'No entry running';
+
+  const elapsed = (Date.now() - new Date(toggl.entry.start).getTime()) / 1000;
+  [hh, mm, ss] = fmt(elapsed);
+  projectName = toggl.entry.project_name || 'No project';
+  description = toggl.entry.description || 'No description';
+
+  // Background
+  ctx.fillStyle = colors.background;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  // Layout: vertical time blocks
+  const centerX = CANVAS_W / 2;
+  const startY = 100;
+  const blockHeight = 70;
+  const gap = 28;
+
+  // Draw time block
+  function drawTimeBlock(value, label, y) {
+    // Large number
+    ctx.fillStyle = colors.primary;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `800 56px "DIN Condensed", "DIN", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.fillText(value, centerX, y);
+
+    // Separator line
+    const lineY = y + 22;
+    ctx.strokeStyle = colors.textMuted;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(centerX - 30, lineY);
+    ctx.lineTo(centerX + 30, lineY);
+    ctx.stroke();
+
+    // Label
+    ctx.fillStyle = colors.textMuted;
+    ctx.font = `400 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.fillText(label, centerX, lineY + 20);
+  }
+
+  // Draw HH, MM, SS
+  drawTimeBlock(hh, '小时', startY);
+  drawTimeBlock(mm, '分钟', startY + blockHeight + gap);
+  drawTimeBlock(ss, '秒钟', startY + (blockHeight + gap) * 2);
+
+  // Helper: truncate text with ellipsis
+  function truncateText(text, maxWidth) {
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    let truncated = text;
+    while (truncated.length > 0 && ctx.measureText(truncated + '...').width > maxWidth) {
+      truncated = truncated.slice(0, -1);
+    }
+    return truncated + '...';
+  }
+
+  // Bottom section: Project & Description
+  const bottomY = CANVAS_H - 45;
+  const maxTextWidth = CANVAS_W - 20;
+  ctx.fillStyle = colors.text;
+  ctx.font = `600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(truncateText(description, maxTextWidth), centerX, bottomY);
+
+  // Project dot + name
+  const projY = bottomY + 18;
+  const dotRadius = 4;
+  const dotColor = toggl.entry?.project_color || colors.primary;
+  const projText = toggl.entry?.project_name || 'No project';
+
+  ctx.font = `400 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+  ctx.textBaseline = 'middle';
+  const projMaxWidth = maxTextWidth - dotRadius * 2 - 6;
+  const displayText = truncateText(projText, projMaxWidth);
+  const textWidth = ctx.measureText(displayText).width;
+  const totalWidth = dotRadius * 2 + 6 + textWidth;
+  const startX = centerX - totalWidth / 2;
+
+  // Draw dot
+  ctx.fillStyle = dotColor;
+  ctx.beginPath();
+  ctx.arc(startX + dotRadius, projY, dotRadius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Draw project name
+  ctx.fillStyle = colors.textMuted;
+  ctx.textAlign = 'left';
+  ctx.fillText(displayText, startX + dotRadius * 2 + 6, projY);
+}
+
+// --- Upload loop ---
+let uploadTimer = null;
+let uploading = false;
+
+async function uploadFrame() {
+  if (uploading) return;
+  uploading = true;
+
+  try {
+    renderTime();
+
+    const blob = await new Promise(resolve => {
+      canvas.toBlob(resolve, 'image/jpeg', 0.9);
+    });
+
+    if (!blob) return;
+
+    await fetch(UPLOAD_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'image/jpeg' },
+      body: blob,
+    });
+    setStatus('online', 'device: streaming 1 fps');
+  } catch (err) {
+    console.error('[upload]', err.message);
+    setStatus('error', `device: offline (${err.message})`);
+  } finally {
+    uploading = false;
+  }
+}
+
+function setStatus(state, text) {
+  const el = $('status');
+  if (!el) return;
+  el.dataset.state = state;
+  el.textContent = text;
+}
+
+function startUpload() {
+  if (uploadTimer) return;
+  uploadFrame();
+  uploadTimer = setInterval(uploadFrame, UPLOAD_INTERVAL);
+  $('upload-toggle').classList.add('active');
+  $('upload-toggle').setAttribute('aria-pressed', 'true');
+  $('upload-toggle').textContent = 'Stop';
+  setStatus('online', 'device: starting…');
+}
+
+function stopUpload() {
+  if (uploadTimer) {
+    clearInterval(uploadTimer);
+    uploadTimer = null;
+  }
+  $('upload-toggle').classList.remove('active');
+  $('upload-toggle').setAttribute('aria-pressed', 'false');
+  $('upload-toggle').textContent = 'Auto';
+  setStatus('idle', 'device: paused');
+}
+
+// --- Manual send ---
+$('send-btn').addEventListener('click', () => {
+  uploadFrame();
+});
+
+// --- Init ---
+$('upload-toggle').addEventListener('click', () => {
+  if (uploadTimer) {
+    stopUpload();
+  } else {
+    startUpload();
+  }
+});
+
+// Start Toggl polling
 (async () => {
-  mountFlipClocks();
   await fetchEntry();
+  setStatus(toggl.entry ? 'online' : 'idle',
+            toggl.entry ? `timer: ${toggl.entry.description || toggl.entry.project_name || 'running'}` : 'device: idle · timer not running');
   schedulePoll();
-
-  // Request wake lock to keep screen on
-  await requestWakeLock();
-  document.addEventListener('visibilitychange', handleVisibilityChange);
-
-  // Rotation button
-  const rotateBtn = $('rotate-btn');
-  if (rotateBtn) {
-    rotateBtn.addEventListener('click', () => {
-      document.body.classList.toggle('rotated');
-    });
-  }
-
-  // Touch devices: toggle theme bar on blank area tap
-  const isTouchDevice = matchMedia('(hover: none) and (pointer: coarse)').matches;
-  if (isTouchDevice) {
-    const themeBar = document.querySelector('.theme-bar');
-    document.addEventListener('click', (e) => {
-      // Check if click target has interactive elements
-      const interactive = e.target.closest('button, select, input, a, .theme-bar');
-      if (!interactive) {
-        themeBar.classList.toggle('theme-bar-visible');
-      }
-    });
-  }
 })();
+
+// Initial render
+renderTime();
+
+// Update canvas every second (for elapsed time calculation)
+setInterval(renderTime, 1000);

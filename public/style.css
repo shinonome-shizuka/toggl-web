@@ -1,882 +1,155 @@
-/* === Theme tokens (default = dracula-night) === */
+/* Hallmark · macrostructure: widget-canvas · tone: utilitarian · anchor hue: theme-driven */
 :root {
+  /* ponytail: legacy token names kept so existing JS still reads --background / --primary / etc. */
   --background: #282a36;
   --surface: #44475a;
   --primary: #bd93f9;
   --text: #f8f8f2;
   --text-muted: #6272a4;
-  --success: #50fa7b;
-  --error: #ff5555;
-  --warning: #ffb86c;
   --border: rgba(255, 255, 255, 0.1);
-  --shadow: rgba(0, 0, 0, 0.3);
-  --shadow-light: rgba(0, 0, 0, 0.1);
 }
 
-:root[data-theme="monokai-night"]   { --background:#272822; --surface:#3e3d32; --primary:#f92672; --text:#f8f8f2; --text-muted:#75715e; --success:#a6e22e; --error:#f92672; --warning:#e6db74; }
-:root[data-theme="monokai-day"]     { --background:#f5f5f5; --surface:#e0e0e0; --primary:#e74c3c; --text:#333333; --text-muted:#75715e; --success:#27ae60; --error:#c0392b; --warning:#f39c12; }
-:root[data-theme="dracula-night"]   { --background:#282a36; --surface:#44475a; --primary:#bd93f9; --text:#f8f8f2; --text-muted:#6272a4; --success:#50fa7b; --error:#ff5555; --warning:#ffb86c; }
-:root[data-theme="dracula-day"]     { --background:#f8f9fa; --surface:#e9ecef; --primary:#8b5cf6; --text:#212529; --text-muted:#6c757d; --success:#22c55e; --error:#ef4444; --warning:#f59e0b; }
-:root[data-theme="catppuccin-mocha-night"] { --background:#1e1e2e; --surface:#313244; --primary:#cba6f7; --text:#cdd6f4; --text-muted:#a6adc8; --success:#a6e3a1; --error:#f38ba8; --warning:#fab387; }
-:root[data-theme="catppuccin-mocha-day"]   { --background:#eff1f5; --surface:#e6e9ef; --primary:#8839ef; --text:#4c4f69; --text-muted:#6c6f85; --success:#40a02b; --error:#d20f39; --warning:#fe640b; }
-:root[data-theme="atom-one-night"]  { --background:#282c34; --surface:#3b4048; --primary:#61afef; --text:#abb2bf; --text-muted:#5c6370; --success:#98c379; --error:#e06c75; --warning:#d19a66; }
-:root[data-theme="atom-one-day"]    { --background:#fafafa; --surface:#eaeaeb; --primary:#4078f2; --text:#383a42; --text-muted:#a0a1a7; --success:#50a14f; --error:#e45649; --warning:#c18401; }
-:root[data-theme="mono-night"]      { --background:#000000; --surface:#1a1a1a; --primary:#ffffff; --text:#ffffff; --text-muted:#666666; --success:#aaaaaa; --error:#aaaaaa; --warning:#aaaaaa; }
-:root[data-theme="mono-day"]        { --background:#ffffff; --surface:#f0f0f0; --primary:#000000; --text:#000000; --text-muted:#999999; --success:#555555; --error:#555555; --warning:#555555; }
-:root[data-theme="microsoft-night"] { --background:#202020; --surface:#333333; --primary:#0078d4; --text:#ffffff; --text-muted:#999999; --success:#107c10; --error:#d13438; --warning:#ff8c00; }
-:root[data-theme="microsoft-day"]   { --background:#f3f3f3; --surface:#ffffff; --primary:#0078d4; --text:#000000; --text-muted:#666666; --success:#107c10; --error:#d13438; --warning:#ff8c00; }
+:root[data-theme="dracula-night"]   { --background:#282a36; --surface:#44475a; --primary:#bd93f9; --text:#f8f8f2; --text-muted:#6272a4; }
+:root[data-theme="dracula-day"]     { --background:#f8f9fa; --surface:#e9ecef; --primary:#8b5cf6; --text:#212529; --text-muted:#6c757d; }
+:root[data-theme="monokai-night"]   { --background:#272822; --surface:#3e3d32; --primary:#f92672; --text:#f8f8f2; --text-muted:#75715e; }
+:root[data-theme="monokai-day"]     { --background:#f5f5f5; --surface:#e0e0e0; --primary:#e74c3c; --text:#333333; --text-muted:#75715e; }
+:root[data-theme="catppuccin-mocha-night"] { --background:#1e1e2e; --surface:#313244; --primary:#cba6f7; --text:#cdd6f4; --text-muted:#a6adc8; }
+:root[data-theme="catppuccin-mocha-day"]   { --background:#eff1f5; --surface:#e6e9ef; --primary:#8839ef; --text:#4c4f69; --text-muted:#6c6f85; }
+:root[data-theme="npcent-night"]    { --background:#0a0a0a; --surface:#1a1a1a; --primary:#ff5624; --text:#f9fafb; --text-muted:#9ca3af; }
+:root[data-theme="npcent-day"]      { --background:#f9fafb; --surface:#e5e7eb; --primary:#ff5624; --text:#111827; --text-muted:#6b7280; }
+:root[data-theme="sspai-night"]     { --background:#1a1a1a; --surface:#2a2a2a; --primary:#d82020; --text:#f5f5f7; --text-muted:#999999; }
+:root[data-theme="sspai-day"]       { --background:#ffffff; --surface:#f5f5f7; --primary:#d82020; --text:#333333; --text-muted:#999999; }
 
-/* === Fliqlo-style split-flap sizes, fluid via clamp() === */
-:root {
-  --flip-w: clamp(60px, 11vmin, 150px);
-  --flip-h: calc(var(--flip-w) * 1.4);
-  --flip-font: var(--flip-h);
-  --flip-rad: calc(var(--flip-w) * 0.08);
-  --flip-gap-v: calc(var(--flip-h) * 0.4);
-  --flip-sep-font: calc(var(--flip-h) * 0.6);
-}
+* { margin: 0; padding: 0; box-sizing: border-box; }
 
-* { margin:0; padding:0; box-sizing:border-box; }
-html, body { min-height:100vh; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  -webkit-font-smoothing: antialiased;
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   background: var(--background);
-  color: var(--text);
+}
+
+body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
 }
 
-#app {
-  background: transparent;
-  color: var(--text);
-  width: min(1100px, 100%);
-  display: flex;
-  flex-direction: column;
-  position: relative;
-}
-
-/* Error halo without box chrome — soft glow on the time entry only */
-#app.error-missing-token .time-entry,
-#app.error-network      .time-entry,
-#app.error-api          .time-entry,
-#app.error-config       .time-entry {
-  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--error) 35%, transparent));
-}
-#app.error-network .time-entry,
-#app.error-config  .time-entry {
-  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--warning) 35%, transparent));
-}
-
-.titlebar {
-  display: flex; align-items: center; justify-content: center;
-  height: 26px; background: rgba(0,0,0,.15);
-  font-size: 10px; color: var(--text-muted); letter-spacing: .08em; opacity: .8; text-transform: uppercase;
-}
-
-.widget-container { padding: 18px 22px; }
-.widget-content { 
-  display: flex; 
-  flex-direction: column; 
-  align-items: center; 
-  gap: 14px; 
-  position: relative;
-}
-.time-entry { 
-  display: flex; 
-  flex-direction: column; 
-  align-items: center; 
-  gap: 14px; 
-  width: 100%; 
-  position: relative;
-}
-/* Position caption above the time entry */
-#app.error-state .time-entry { opacity: .5; }
-
-/* Move caption above the clock */
-.caption {
-  order: -1; /* Place caption before other elements in the flex container */
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  max-width: 90%;
-  font-size: 13px;
-  color: var(--text);
-  text-align: center;
-  margin-bottom: 30px; /* Space between caption and clock */
-}
-.caption-header {
-  display: flex;
-  align-items: center;
-  margin-top: 4px;
-  opacity: 0.7;
-}
-
-.caption .project-name {
-  display: flex;
-  align-items: center;
-  font-weight: 400;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex: 1;
-  min-width: 0;
-}
-.caption .description  {
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-  min-width: 0;
-}
-.caption .project-name:empty + .description::before { content: ""; }
-.caption .project-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--dot-color, var(--primary));
-  flex-shrink: 0;
-  margin: 4px;
-  animation: dot-pulse 5s ease-in-out infinite;
-}
-
-@keyframes dot-pulse {
-  0%, 100% {
-    box-shadow: 0 0 4px 1px color-mix(in srgb, var(--dot-color, var(--primary)) 60%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 10px 4px color-mix(in srgb, var(--dot-color, var(--primary)) 80%, transparent);
-  }
-}
-.caption .project-dot.hidden { display: none; }
-
-/* === Flip clock container === */
-.flip-clock {
-  display: flex; align-items: center; justify-content: center;
-  font-variant-numeric: tabular-nums;
-  perspective: 1000px;
-}
-/* layout variants:
-   .flip-clock.row   = landscape: 6 cards in one row
-   .flip-clock.stack = portrait:  2 rows: row1 = HH, row2 = MM : SS (compact)
-*/
-.flip-clock.row {
-  display: flex;
-  align-items: end;
-  gap: calc(var(--flip-w) * 0.25); /* Gap between groups (HH, MM, SS) */
-}
-/* Enlarge H and M cards in landscape mode */
-.flip-clock.row .flip[data-key="H"],
-.flip-clock.row .flip[data-key="M"] {
-  width: calc(var(--flip-w) * 1.5) !important;
-  height: calc(var(--flip-h) * 1.5) !important;
-  --flip-font: calc(var(--flip-h) * 1.5) !important;
-  --flip-rad: calc(var(--flip-w) * 1.5 * 0.08) !important;
-}
-/* Adjust S cards in landscape to maintain proportion */
-.flip-clock.row .flip[data-key="S"] {
-  width: calc(var(--flip-w) * 0.55) !important;
-  height: calc(var(--flip-h) * 0.45) !important;
-  --flip-font: calc(var(--flip-h) * 0.45) !important;
-  --flip-rad: calc(var(--flip-w) * 0.55 * 0.08) !important;
-  align-self: flex-end !important;
-}
-/* STACK (hidden by default; activated in the media query below) */
-.flip-clock.stack {
-  display: none;
-}
-
-.flip-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--flip-w) * 0.25); /* Gap between HH, MM, SS groups */
-}
-
-.cell.hh,
-.cell.mm {
-  display: flex;
-  gap: calc(var(--flip-w) * 0.08); /* Smaller gap within groups (H1-H2, M1-M2) */
-}
-
-.cell.ss {
-  display: flex;
-  gap: calc(var(--flip-w) * 0.08); /* Smaller gap within group (S1-S2) */
-  align-self: flex-end; /* Align SS to bottom */
-}
-
-.flip {
-  position: relative;
-  width: var(--flip-w); height: var(--flip-h);
-  font-weight: 800; line-height: 1;
-  letter-spacing: -0.06em;
-  border-radius: var(--flip-rad);
-  background: var(--surface);
-  color: var(--primary);
-  box-shadow:
-    inset 0 calc(var(--flip-h) * -0.04) 0 rgba(0,0,0,.35),
-    inset 0 calc(var(--flip-h) * 0.01) 0 rgba(255,255,255,.06),
-    0 calc(var(--flip-h) * 0.05) calc(var(--flip-h) * 0.12) rgba(0,0,0,.4),
-    0 0 0 1px var(--border);
-  overflow: hidden;
-  transform-style: preserve-3d;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-/* Flip clock list items */
-.flip li {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-}
-
-.flip li.flip-clock-before {
-  z-index: 2;
-}
-
-.flip li.flip-clock-active {
-  z-index: 3;
-}
-
-.flip li a {
+/* ponytail: removed screen-container fake frame — the canvas IS the preview, no shadow chrome. */
+#canvas {
   display: block;
-  width: 100%;
-  height: 100%;
-  position: relative;
+  /* ponytail: fit-to-viewport via aspect-ratio, no fake box-shadow. */
+  width: auto;
+  height: min(92vh, 92vw * (428 / 142));
+  aspect-ratio: 142 / 428;
+  cursor: default;
 }
 
-/* Upper and lower halves */
-.flip li .up,
-.flip li .down {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  height: 50%;
-  overflow: hidden;
-  background: var(--surface);
+/* === Status line === */
+.status {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  font: 500 11px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  opacity: 0.85;
+  z-index: 11;
 }
 
-.flip li .up {
-  top: 0;
-  border-radius: var(--flip-rad) var(--flip-rad) 0 0;
-  background-image: linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 60%, rgba(0,0,0,.18) 100%);
-  box-shadow: inset 0 calc(var(--flip-h) * -0.012) 0 rgba(0,0,0,.4);
-  transform-origin: 50% 100%;
-}
+.status[data-state="error"]  { color: var(--primary); }
+.status[data-state="online"] { color: var(--text); }
 
-.flip li .down {
-  bottom: 0;
-  border-radius: 0 0 var(--flip-rad) var(--flip-rad);
-  background-image: linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 60%);
-  filter: brightness(.85);
-  transform-origin: 50% 0;
-}
-
-/* Digit inside each half - sized to full card height and positioned to show only matching half */
-.flip li .inn {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  height: 200%;
-  text-align: center;
-  color: var(--primary);
-  font-size: var(--flip-font);
-  line-height: var(--flip-font);
-  font-weight: 800;
-}
-
-.flip li .up .inn {
-  top: 0;
-}
-
-.flip li .down .inn {
-  bottom: 0;
-}
-
-/* Shadow overlays - hidden by default, only show during animation */
-.flip li .shadow {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 2;
-  opacity: 0;
-}
-
-.flip li .up .shadow {
-  background: linear-gradient(to bottom, rgba(0,0,0,.1) 0%, rgba(0,0,0,.3) 100%);
-}
-
-.flip li .down .shadow {
-  background: linear-gradient(to bottom, rgba(0,0,0,.3) 0%, rgba(0,0,0,.1) 100%);
-}
-
-/* Flip animations */
-.flip.play li.flip-clock-before {
-  z-index: 3;
-}
-
-.flip.play li.flip-clock-active {
-  animation: raise-zindex 0.01s 0.4s both;
-}
-
-@keyframes raise-zindex {
-  0% { z-index: 2; }
-  100% { z-index: 4; }
-}
-
-.flip.play li.flip-clock-before .up {
-  animation: flip-top .4s linear both;
-  z-index: 2;
-}
-
-.flip.play li.flip-clock-active .down {
-  animation: flip-bot .4s .4s linear both;
-  z-index: 2;
-}
-
-@keyframes flip-top {
-  0% { transform: rotateX(0deg); }
-  100% { transform: rotateX(-90deg); }
-}
-
-@keyframes flip-bot {
-  0% { transform: rotateX(90deg); }
-  100% { transform: rotateX(0deg); }
-}
-
-/* Shadow animations */
-.flip.play li.flip-clock-before .up .shadow {
-  animation: shadow-show .4s linear both;
-}
-
-.flip.play li.flip-clock-active .up .shadow {
-  animation: shadow-hide .4s .2s linear both;
-}
-
-.flip.play li.flip-clock-before .down .shadow {
-  animation: shadow-show .4s linear both;
-}
-
-.flip.play li.flip-clock-active .down .shadow {
-  animation: shadow-hide .4s .2s linear both;
-}
-
-@keyframes shadow-show {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
-}
-
-@keyframes shadow-hide {
-  0% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
-/* Central split line */
-.flip li .up::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 2px;
-  background: rgba(0,0,0,.55);
-  z-index: 5;
-}
-
-.flip-sep {
-  font-size: var(--flip-sep-font); font-weight: 800; line-height: 1;
-  color: var(--primary); opacity: .9;
-  text-shadow: 0 4px 14px rgba(0,0,0,.35);
-  align-self: flex-start;
-  margin-top: calc(var(--flip-h) * 0.32);
-}
-
-/* Second cards: smaller, bottom-aligned, sit on the same baseline as M cards.
-   `--flip-font` equals the FULL local card height so each half shows its half of the glyph. */
-.flip[data-key="S"] {
-  width: calc(var(--flip-w) * 0.55);
-  height: calc(var(--flip-h) * 0.45);
-  --flip-font: calc(var(--flip-h) * 0.45);
-  --flip-rad: calc(var(--flip-w) * 0.55 * 0.08);
-  align-self: flex-end;
-}
-/* STACK-only spacing for the 2x2 grid */
-.flip-clock.stack .cell {
-  display: flex;
-  gap: calc(var(--flip-w) * 0.14);
-  align-items: flex-end;
-}
-
-/* Visible colons hidden; per-row overrides (e.g. .flip-clock.row .flip-sep[data-sep="H-M"])
-   re-enable specific ones if needed. */
-.flip-sep {
-  display: none;
-}
-
-/* Row gap widened so H and M visibly separate; M and S pair tight at the right */
-.flip-clock.row {
-  gap: calc(var(--flip-w) * 0.4);
-}
-.flip-clock.row .flip-row {
-  gap: calc(var(--flip-w) * 0.18);
-}
-.flip-clock.row .flip-sep[data-sep="H-M"] {
-  display: none; /* Hide the separator between H and M */
-}
-
-.time-entry.running .flip { animation: pulse 2s ease-in-out infinite; }
-@keyframes pulse {
-  0%, 100% { box-shadow: 
-    inset 0 calc(var(--flip-h) * -0.04) 0 rgba(0,0,0,.35),
-    inset 0 calc(var(--flip-h) * 0.01) 0 rgba(255,255,255,.06),
-    0 calc(var(--flip-h) * 0.05) calc(var(--flip-h) * 0.12) rgba(0,0,0,.4),
-    0 0 0 1px var(--border); }
-  50% { box-shadow: 
-    inset 0 calc(var(--flip-h) * -0.04) 0 rgba(0,0,0,.35),
-    inset 0 calc(var(--flip-h) * 0.01) 0 rgba(255,255,255,.06),
-    0 calc(var(--flip-h) * 0.05) calc(var(--flip-h) * 0.12) rgba(0,0,0,.4),
-    0 0 0 1px var(--border),
-    0 0 20px color-mix(in srgb, var(--primary) 40%, transparent); }
-}
-
-/* Compact mode (portrait) — second row contains MM:SS where SS is already scaled smaller.
-   No additional downscaling here; CSS for S-group handles it. */
-
-/* === Errors === */
-.error-container {
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  background: rgba(255,85,85,.12); border: 1px solid rgba(255,85,85,.35);
-  border-radius: 8px; padding: 12px; width: 100%;
-  max-width: 400px;
-  text-align: center;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-}
-#app.error-network .error-container,
-#app.error-config  .error-container { background: rgba(255,184,108,.12); border-color: rgba(255,184,108,.4); }
-.error-icon { font-size: 24px; }
-.error-message { font-size: 14px; font-weight: 600; color: var(--error); }
-#app.error-network .error-message,
-#app.error-config  .error-message { color: var(--warning); }
-.error-details { 
-  font-size: 12px; 
-  color: var(--text-muted); 
-  font-style: italic;
-  max-width: 100%;
-  word-break: break-word;
-}
-/* Make error more prominent when visible */
-#app.error-state .time-entry {
-  opacity: 0.2; /* Dim the clock when there's an error */
-}
-
-/* Add spacing between clock and error */
-.time-entry {
-  margin-bottom: 10px; /* Space before error container when it appears */
-}
-
-/* Hide error container when there's no error */
-#app:not(.error-state) #error-container {
-  display: none;
-}
-
-/* Add space when error is shown */
-#app.error-state #error-container {
-  margin: 10px 0; /* Add some space above and below error when visible */
-}
-
-/* === Config bar (auto-hides when the widget isn't being interacted with) === */
+/* === Theme bar === */
 .theme-bar {
-  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
-  font-size: 11px; color: var(--text-muted);
-  width: 100%;
-  margin-top: 6px;
-
-  opacity: 0;
-  transform: translateY(8px);
-  pointer-events: none;
-  transition: opacity .2s ease, transform .2s ease;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.5);
+  /* ponytail: bar resting-visible at 0.35 so the primary control is never hidden. */
+  opacity: 0.35;
+  transform: translateY(0);
+  transition: opacity 0.2s ease;
+  z-index: 10;
 }
-#app:hover .theme-bar,
+
+body:hover .theme-bar,
 .theme-bar:focus-within,
 .theme-bar:hover {
   opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
 }
-.theme-bar label { display:flex; align-items:center; gap:4px; }
-.theme-bar select, .theme-bar input:not([type="checkbox"]) {
-  background: var(--surface); color: var(--text); border: 1px solid var(--border);
-  border-radius: 4px; padding: 4px 6px; font-size: 11px;
+
+.theme-bar label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
-.theme-bar input[type="password"] { width: 130px; }
-.theme-bar input[type="text"]     { width: 200px; }
-#save-btn {
-  background: var(--primary); color: var(--background); border: none;
-  border-radius: 4px; padding: 5px 12px; font-size: 11px; font-weight: 600; cursor: pointer;
+
+.theme-bar select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 11px;
+  appearance: none;
 }
-#rotate-btn {
-  background: var(--surface); color: var(--text); border: 1px solid var(--border);
-  border-radius: 4px; padding: 4px 8px; font-size: 14px; cursor: pointer;
+
+#send-btn,
+#upload-toggle {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 11px;
+  cursor: pointer;
   transition: background 0.2s;
 }
-#rotate-btn:hover {
-  background: var(--primary); color: var(--background);
-}
-.hint { font-size: 10px; opacity: .6; margin-left: auto; }
 
-/* === iPhone Safari Optimizations === */
-
-/* Fix 100vh issue in Safari mobile */
-html {
-  height: -webkit-fill-available;
+/* ponytail: visible focus ring on every interactive, never animated. */
+.theme-bar select:focus-visible,
+#send-btn:focus-visible,
+#upload-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
-body {
-  min-height: 100vh;
-  min-height: -webkit-fill-available;
-  /* Prevent zoom on input focus */
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
+#upload-toggle.active {
+  background: var(--primary);
+  color: var(--background);
+  border-color: var(--primary);
 }
 
-/* Safe area support for notched devices */
-@supports (padding: max(0px)) {
-  body {
-    padding-left: max(24px, env(safe-area-inset-left));
-    padding-right: max(24px, env(safe-area-inset-right));
-    padding-top: max(24px, env(safe-area-inset-top));
-    padding-bottom: max(24px, env(safe-area-inset-bottom));
-  }
-  
-  .widget-container {
-    padding-left: max(22px, calc(env(safe-area-inset-left) * 0.5));
-    padding-right: max(22px, calc(env(safe-area-inset-right) * 0.5));
-  }
+.hint {
+  font-size: 10px;
+  opacity: 0.6;
+  margin-left: auto;
 }
 
-/* Improve touch targets */
+/* ponytail: collapse motion under prefers-reduced-motion. */
+@media (prefers-reduced-motion: reduce) {
+  .theme-bar,
+  #send-btn,
+  #upload-toggle { transition: none; }
+}
+
+/* Touch device: show theme bar at full opacity */
 @media (hover: none) and (pointer: coarse) {
+  .theme-bar { opacity: 1; }
+
   .theme-bar select,
-  .theme-bar input,
-  #save-btn {
-    min-height: 44px; /* Apple's recommended touch target size */
+  #upload-toggle {
+    min-height: 44px;
     padding: 8px 12px;
   }
-}
-
-/* Theme bar toggle for touch devices */
-.theme-bar.theme-bar-visible {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
-
-/* iPhone specific optimizations */
-@media screen and (max-width: 430px) {
-  /* Reduce padding for small screens */
-  body {
-    padding: 16px;
-  }
-  
-  .widget-container {
-    padding: 12px 16px;
-  }
-  
-  /* Adjust caption size */
-  .caption {
-    font-size: 12px;
-    margin-bottom: 20px;
-  }
-  
-  .caption .description {
-    font-size: 11px;
-  }
-  
-  /* Optimize flip card sizes for iPhone */
-  :root {
-    --flip-w: clamp(50px, 10vmin, 120px);
-  }
-  
-  /* Adjust error container */
-  .error-container {
-    padding: 10px;
-    font-size: 12px;
-  }
-  
-  .error-icon {
-    font-size: 20px;
-  }
-  
-  .error-message {
-    font-size: 13px;
-  }
-  
-  .error-details {
-    font-size: 11px;
-  }
-}
-
-/* iPhone landscape mode */
-@media screen and (max-width: 932px) and (orientation: landscape) {
-  body {
-    padding: 8px 16px;
-  }
-  
-  .widget-container {
-    padding: 8px 16px;
-  }
-  
-  .caption {
-    margin-bottom: 12px;
-    font-size: 11px;
-  }
-  
-  /* Reduce flip card size in landscape */
-  :root {
-    --flip-w: clamp(40px, 8vmin, 100px);
-  }
-  
-  /* Adjust theme bar for landscape */
-  .theme-bar {
-    font-size: 10px;
-    gap: 6px;
-  }
-}
-
-/* Prevent iOS Safari bounce effect */
-html, body {
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: none;
-  overflow: hidden; /* Disable scrolling */
-}
-
-/* Fix iOS input zoom */
-@media screen and (max-width: 430px) {
-  input, select, textarea {
-    font-size: 16px !important; /* Prevents zoom on focus */
-  }
-  
-  /* But keep theme bar inputs smaller */
-  .theme-bar input,
-  .theme-bar select {
-    font-size: 11px !important;
-  }
-}
-
-/* === Adaptive: portrait = stack, landscape = row === */
-@media (max-aspect-ratio: 8/10) {
-  .flip-clock.row   { display: none; }
-  .flip-clock.stack {
-    display: grid;
-    grid-template-areas: 
-      "hh hh"
-      "mm ss";
-    grid-template-columns: min-content min-content;
-    grid-template-rows: auto auto;
-    column-gap: calc(var(--flip-w) * 0.25);
-    row-gap: calc(var(--flip-w) * 0.35);
-    justify-content: start; /* Left-align the entire grid */
-    align-items: end;
-  }
-  .flip-clock.stack .cell.hh {
-    grid-area: hh;
-    justify-self: start; /* Left-align HH */
-  }
-  .flip-clock.stack .cell.mm {
-    grid-area: mm;
-    justify-self: start;
-    justify-content: flex-start;
-    display: flex;
-  }
-  .flip-clock.stack .cell.ss {
-    grid-area: ss;
-    justify-self: start;
-    justify-content: flex-start;
-    display: flex;
-  }
-  
-  /* Increase size of HH and MM cards in portrait mode with adaptive scaling */
-  .flip-clock.stack .flip[data-key="H"],
-  .flip-clock.stack .flip[data-key="M"] {
-    width: min(calc(var(--flip-w) * 2), 100vw);
-    height: min(calc(var(--flip-h) * 2), 25vh);
-    --flip-font: min(calc(var(--flip-h) * 2), 25vh);
-    --flip-rad: min(calc(var(--flip-w) * 2 * 0.08), 1.6vh);
-  }
-  
-  /* Adjust positioning of elements within the enlarged cards */
-  .flip-clock.stack .flip[data-key="H"] .flip-half,
-  .flip-clock.stack .flip[data-key="M"] .flip-half {
-    border-radius: var(--flip-rad);
-  }
-  
-  /* Override the default S card size in portrait mode to maintain smaller size */
-  .flip-clock.stack .flip[data-key="S"] {
-    width: min(calc(var(--flip-w) * 0.55), 30vw) !important;
-    height: min(calc(var(--flip-h) * 0.45), 15vh) !important;
-    --flip-font: min(calc(var(--flip-h) * 0.45), 15vh) !important;
-    --flip-rad: min(calc(var(--flip-w) * 0.55 * 0.08), 1.32vh) !important;
-    align-self: flex-end !important;
-  }
-}
-
-/* Extra small screens adaptation */
-@media (max-aspect-ratio: 8/10) and (max-width: 480px) {
-  .flip-clock.stack .flip[data-key="H"],
-  .flip-clock.stack .flip[data-key="M"] {
-    width: min(calc(var(--flip-w) * 1.5), 80vw);
-    height: min(calc(var(--flip-h) * 1.5), 20vh);
-    --flip-font: min(calc(var(--flip-h) * 1.5), 20vh);
-    --flip-rad: min(calc(var(--flip-w) * 1.5 * 0.08), 1.2vh);
-  }
-  
-  .flip-clock.stack .flip[data-key="S"] {
-    width: min(calc(var(--flip-w) * 0.4), 25vw) !important;
-    height: min(calc(var(--flip-h) * 0.35), 12vh) !important;
-    --flip-font: min(calc(var(--flip-h) * 0.35), 12vh) !important;
-    --flip-rad: min(calc(var(--flip-w) * 0.4 * 0.08), 1vh) !important;
-  }
-  
-  .flip-clock.stack {
-    column-gap: calc(var(--flip-w) * 0.15);
-    row-gap: calc(var(--flip-w) * 0.20);
-  }
-}
-
-/* Small screens adaptation for landscape mode */
-@media (min-aspect-ratio: 9/10) and (max-width: 768px) {
-  .flip-clock.row .flip[data-key="H"],
-  .flip-clock.row .flip[data-key="M"] {
-    width: calc(var(--flip-w) * 1.2) !important;
-    height: calc(var(--flip-h) * 1.2) !important;
-    --flip-font: calc(var(--flip-h) * 1.2) !important;
-    --flip-rad: calc(var(--flip-w) * 1.2 * 0.08) !important;
-  }
-  
-  .flip-clock.row .flip[data-key="S"] {
-    width: calc(var(--flip-w) * 0.4) !important;
-    height: calc(var(--flip-h) * 0.35) !important;
-    --flip-font: calc(var(--flip-h) * 0.35) !important;
-    --flip-rad: calc(var(--flip-w) * 0.4 * 0.08) !important;
-  }
-  
-  .flip-clock.row {
-    display: flex;
-    align-items: end;
-    gap: calc(var(--flip-w) * 0.20); /* Gap between groups (HH, MM, SS) */
-  }
-  
-  .flip-clock.row .flip-row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: calc(var(--flip-w) * 0.20); /* Gap between HH, MM, SS groups */
-  }
-  
-  .flip-clock.row .cell.hh,
-  .flip-clock.row .cell.mm {
-    display: flex;
-    gap: calc(var(--flip-w) * 0.08); /* Smaller gap within groups (H1-H2, M1-M2) */
-  }
-  
-  .flip-clock.row .cell.ss {
-    display: flex;
-    gap: calc(var(--flip-w) * 0.08); /* Smaller gap within group (S1-S2) */
-    align-self: flex-end; /* Align SS to bottom */
-  }
-  .flip-clock.row .flip-sep[data-sep="H-M"] {
-    display: none; /* Hide the separator between H and M */
-  }
-}
-
-/* === Rotation === */
-body.rotated {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-body.rotated #app {
-  transform: rotate(90deg);
-  transform-origin: center center;
-  /* Swap dimensions for rotation to maintain aspect ratio */
-  width: 100vh;
-  height: 100vw;
-  max-width: 100vh;
-  max-height: 100vw;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Ensure content inside rotated app still centers properly */
-body.rotated .widget-container {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-body.rotated .widget-content {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Force row layout when manually rotated */
-body.rotated .flip-clock.stack {
-  display: none !important;
-}
-body.rotated .flip-clock.row {
-  display: flex !important;
-  align-items: end;
-  gap: calc(var(--flip-w) * 0.4);
-}
-body.rotated .flip-clock.row .flip-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--flip-w) * 0.18);
-}
-body.rotated .flip-clock.row .cell.hh,
-body.rotated .flip-clock.row .cell.mm {
-  display: flex;
-  gap: calc(var(--flip-w) * 0.08);
-}
-body.rotated .flip-clock.row .cell.ss {
-  display: flex;
-  gap: calc(var(--flip-w) * 0.08);
-  align-self: flex-end;
-}
-body.rotated .flip-clock.row .flip-sep[data-sep="H-M"] {
-  display: none;
-}
-body.rotated .flip-clock.row .flip[data-key="H"],
-body.rotated .flip-clock.row .flip[data-key="M"] {
-  width: calc(var(--flip-w) * 1.5) !important;
-  height: calc(var(--flip-h) * 1.5) !important;
-  --flip-font: calc(var(--flip-h) * 1.5) !important;
-  --flip-rad: calc(var(--flip-w) * 1.5 * 0.08) !important;
-}
-body.rotated .flip-clock.row .flip[data-key="S"] {
-  width: calc(var(--flip-w) * 0.55) !important;
-  height: calc(var(--flip-h) * 0.45) !important;
-  --flip-font: calc(var(--flip-h) * 0.45) !important;
-  --flip-rad: calc(var(--flip-w) * 0.55 * 0.08) !important;
-  align-self: flex-end !important;
 }

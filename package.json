@@ -1,0 +1,25 @@
+{
+  "name": "toggl-web",
+  "version": "1.0.0",
+  "description": "Static Fliqlo-style web widget for Toggl.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shinonome-shizuka/toggl-web.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/shinonome-shizuka/toggl-web/issues"
+  },
+  "homepage": "https://github.com/shinonome-shizuka/toggl-web#readme",
+  "dependencies": {
+    "@napi-rs/canvas": "^1.0.2",
+    "tray-hook": "^1.1.1"
+  }
+}
