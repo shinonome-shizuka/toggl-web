@@ -3,3 +3,11 @@ node_modules
 *.log
 *.pid
 .DS_Store
+
+.build/
+
+# Xcode local state
+ios/**/xcuserdata/
+ios/**/DerivedData/
+*.xcuserstate
+.gitnexus

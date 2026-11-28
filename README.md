@@ -23,10 +23,10 @@ The branches are independent — `feat/image-mode` and `feat/energy-curve` each 
 - `data/active-sessions.json` — server-side store (energy branch). Tracks currently-running sessions across restarts so the curve can resume.
 - `start.sh` / `stop.sh` — background start/stop via `server.pid` + `server.log`.
 
-- `menu_bar.mjs` — native macOS menu-bar timer using `tray-hook`. Reads `config.yml` directly and shows the current Toggl elapsed time in the system tray (macOS text title), plus description/project in the dropdown.
-- `start_menu.sh` / `stop_menu.sh` — background start/stop for the menu-bar timer via `menu_bar.pid` + `menu_bar.log`.
+- `menu_bar.mjs` — native macOS menu-bar timer using a native AppKit helper. Reads `config.yml` directly and shows the current Toggl elapsed time in the system tray (macOS text title), plus description/project in the dropdown.
+- `start_menu.sh` / `stop_menu.sh` — install/start and stop/uninstall the per-user launchd agent. Logs go to `menu_bar.log`.
 
-Requires `npm install` for `@napi-rs/canvas` (used by `renderer.mjs`) and `tray-hook` (used by `menu_bar.mjs`).
+Requires `npm install` for `@napi-rs/canvas` (used by `renderer.mjs`) for image rendering. Menu-bar mode requires Xcode Command Line Tools; its Swift helper is compiled into `.build/` automatically on first use.
 
 ## Commit Style
 
@@ -84,9 +84,9 @@ PORT=80 node server.mjs         # change port
 ./start.sh                      # → server.log + server.pid
 ./stop.sh
 
-# Menu-bar timer (macOS only, native tray via tray-hook):
-./start_menu.sh                 # → menu_bar.log + menu_bar.pid
-./stop_menu.sh
+# Menu-bar timer (macOS only, native AppKit status item):
+./start_menu.sh                 # install LaunchAgent, start now and at login
+./stop_menu.sh                  # stop and remove login startup
 ```
 
 Behind nginx, point a vhost at the port and you're done.
@@ -102,11 +102,13 @@ The theme switcher is hidden by default; hover anywhere on the widget to reveal 
 
 ## Feature: Menu Bar Timer (feat/image-mode)
 
-`menu_bar.mjs` runs as a native macOS menu-bar utility via `tray-hook` (no Electron). It reads `api_url` / `api_token` from `config.yml`, polls Toggl for the current time entry every second, and updates the menu-bar title with the elapsed time (`HH:MM:SS`) or `⏹` when idle.
+`menu_bar.mjs` runs as a native macOS menu-bar utility via `native/MenuBar.swift` (no Electron). It reads `api_url` / `api_token` from `config.yml`. The menu bar shows a small project-colored dot, a compact task description, and elapsed time (`MM:SS`, or `H:MM:SS` after an hour), using the system monospaced font at 12 pt. The dot is 6 pt in diameter and falls back to a neutral gray when no project color is available. Hover for the full task/project; click for the current timer and up to ten recent entries today. When idle, the menu-bar item stays visible with a fixed-width ASCII bouncingBar animation from cli-spinners (MIT). Running, preparing, paused, pending recognition and offline states each use a distinct fixed-width ASCII animation; hover to read the state label.
 
-Clicking the tray icon opens a dropdown showing the current description and project, plus **Refresh** and **Quit**. The Node process is named `toggl-menu-bar` so it shows up clearly in Activity Monitor.
+The clock updates locally every second; the API synchronizes every 15 seconds and today's entries every 30 seconds. Connection failures freeze the elapsed time at the last successful sync and append `未同步`. If no timer was previously known, `未同步` remains visible so a failed connection cannot look like idle. The dropdown supports manual refresh and quit.
 
-Requires `npm install` (brings in `tray-hook` and the platform-specific daemon binary).
+Run `./start_menu.sh` from any directory to install or update `~/Library/LaunchAgents/com.toggl-web.menu-bar.plist`. The agent uses absolute Node/project paths, starts immediately and at login, and restarts after abnormal exits (30-second throttle). Run the script again after moving the project or changing Node installations. Requires an active macOS graphical login session and Xcode Command Line Tools.
+
+**Quit** exits until the next login or `./start_menu.sh`; it does not trigger an immediate restart. `./stop_menu.sh` stops the agent and removes login startup. Logs are written to `menu_bar.log` in the project. Inspect service status with `launchctl print gui/$(id -u)/com.toggl-web.menu-bar`. The start script also migrates a matching legacy `menu_bar.pid` process.
 
 When `DEVICE_URL` is set, the server pulls the current Toggl entry every second, renders a 142×428 JPEG via `renderer.mjs`, and `POST`s it to `${DEVICE_URL}/image/upload`. The browser `public/app.js` can also render and upload frames on demand (`POST /api/image-upload`).
 
@@ -143,3 +145,25 @@ State lives in a `energy` object (`sessionId`, `E0`, `currentE`, `decayRate`, `h
 ## Skipped
 
 - Drag-handle for repositioning: this lives on a webpage, not a desktop. The user can drag/resize the browser window as usual.
+
+## 暂停、Hermes 恢复卡与插入事件补认
+
+菜单栏提供暂停、恢复及原生弹窗报表，使用 Hermes ACP 整理现有 OF/Obsidian 关联上下文，并通过 Hermes send 通知指定 Telegram 群组话题。恢复卡不打开浏览器。OmniFocus-Context 不变。使用方法、持久化、失败恢复和真实验证见 [工作流](docs/pause-workflow.md)。运行 `npm test`。ASCII 动画来源与授权见 [cli-spinners](licenses/cli-spinners.txt)。
+
+恢复前先进入原生交接：补记直接显示，主按钮“记录并继续工作”；新建的已完成插入事件自动在 OF 完成并读回核验。“先继续，稍后补记”保留待补认。原任务只恢复计时。
+
+事件描述同时作为新 Action 和计时 Entry 的标题；默认记录暂停区间。新建前明确选择 Project 或收件箱。原生输入回归运行 `npm run test:native`（需要已登录的 macOS 图形会话）。
+
+全局快捷键 **Hyper + 0（Control + Option + Shift + Command + 顶排 0）**：有运行中计时且无待恢复记录时暂停；已有待恢复记录时打开对应恢复补认卡，不直接恢复计时。闲置时打开待补认记录。原生 Carbon 热键注册，按下/释放去重；忙碌时不重复提交。
+
+Hyper+0 在没有待补认记录的空闲状态下继续最近停止的任务。暂停时采集屏幕图像，和 OF/Obsidian 上下文通过 ACP 图片输入交给 Hermes；需菜单栏服务的 macOS 屏幕录制权限，可从“允许暂停时截屏…”进入授权。
+
+交接事件类型仅保留工作与休息。项目按 OF 真实文件夹层级逐级展开；收件箱位于根层。休息只创建暂停区间的计时 Entry，不创建 Action。
+
+菜单栏应用显示名为「接续」。待机、计时、整理中、待恢复、待补认和连接异常均使用固定六字符 ASCII 动画；状态说明放在悬停提示，计时保留任务名和用时。截图权限对应 `.build/接续.app`，由系统授权，未授权时仍可暂停并保留文字上下文。
+
+恢复弹窗只列出未恢复或尚未完成补认的记录，与菜单栏及快捷键复用同一待处理判断。已完成且已恢复的记录保留在历史数据中，不再显示禁用的「已记录」操作卡；部分保存和跳过补记仍可继续处理。
+
+截图权限菜单：原生程序实际截图并成功解码图片后置灰；菜单重建保留本次运行的验证结果。打开菜单时检查权限失效，未确认但系统已授权时用临时截图验证并立即清理，失败则保持可点击。验证命令：`node tests/native-screen.mjs`。
+
+后台原生应用通过 LaunchServices（open -n -g -W）启动，使用仅当前用户可访问的 FIFO 传递 JSONL，避免截图权限被归到 Node。原生程序监测服务 PID 并随其退出。当前使用 ad-hoc 签名，Swift 重编译后可能需在系统设置重新授权；普通服务重启不会重新签名，不能将权限开关开启等同于后台截图成功。

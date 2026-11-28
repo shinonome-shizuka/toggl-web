@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {screenBlocks} from '../workflow/screen.mjs';
+test('ACP receives actual image bytes rather than a text path',async()=>{const bytes=Buffer.from([255,216,255]);const result=await screenBlocks({files:[{path:'screen.jpg',mimeType:'image/jpeg'}]},{read:async()=>bytes});assert.deepEqual(result.blocks,[{type:'image',mimeType:'image/jpeg',data:bytes.toString('base64')}]);});
+test('unsupported image capability explicitly falls back to text',async()=>{const result=await screenBlocks({files:[{path:'screen.jpg'}]},{imageSupported:false,read:async()=>{throw Error('must not read');}});assert.equal(result.blocks.length,0);assert.match(result.warnings[0],/不支持图片/);});
